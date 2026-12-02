@@ -53,3 +53,19 @@ def test_bankrupt_agent_eliminated():
     ar = Arena(s, MockLLM(seed=1))
     ar.settle()
     assert s.agents[0].eliminated
+
+
+def test_landing_pages_built_and_escaped(tmp_path):
+    from bizarena.landing import LandingCopy, build_sites, mock_copy, render, top_businesses
+
+    s = new_game(cfg(8), "t4")
+    final = Arena(s, MockLLM(seed=1)).run()
+    picks = top_businesses(final, 2)
+    assert picks and all(b.total_profit > 0 for b in picks)
+    manifest = build_sites(final, MockLLM(seed=1), tmp_path / "sites", 2)
+    assert len(manifest) == len(picks)
+    page = (tmp_path / "sites" / manifest[0]["path"]).read_text()
+    assert "Concept preview" in page and picks[0].name in page
+    # model-written copy is escaped, never injected as HTML
+    evil = mock_copy(picks[0]).model_copy(update={"headline": "<script>alert(1)</script>"})
+    assert "<script>alert(1)" not in render(picks[0], LandingCopy.model_validate(evil.model_dump()), "x")

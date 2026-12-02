@@ -23,6 +23,13 @@ def load_config(path: str) -> dict:
     return yaml.safe_load(Path(path).read_text())
 
 
+def make_llm(cfg: dict, mock: bool):
+    if mock:
+        return MockLLM(seed=cfg.get("seed", 0))
+    return ClaudeLLM(cfg["model"], cfg.get("effort", "medium"), cfg.get("judge_effort", "low"),
+                     cfg.get("page_effort", "medium"))
+
+
 def print_round(s: GameState) -> None:
     t = Table(title=f"Month {s.round}/{s.total_rounds}" + (" — FINAL" if s.status == "finished" else ""))
     for col in ("#", "Founder", "Net worth", "Cash", "Biz", "Monthly rev"):
@@ -55,8 +62,7 @@ def run(
         cfg["rounds"] = rounds
     if seed is not None:
         cfg["seed"] = seed
-    llm = MockLLM(seed=cfg["seed"]) if mock else ClaudeLLM(cfg["model"], cfg.get("effort", "medium"),
-                                                           cfg.get("judge_effort", "low"))
+    llm = make_llm(cfg, mock)
     state = new_game(cfg, run_id)
     store = RunStore(cfg.get("runs_dir", "runs"), state.run_id)
     console.print(f"[bold]BizArena[/bold] run [green]{state.run_id}[/green] — {len(state.agents)} founders, "
@@ -126,6 +132,45 @@ def report(run_id: str, config: str = typer.Option("config.yaml")) -> None:
     out.write_text(render_report(s))
     console.print(out.read_text())
     console.print(f"[dim]Saved to {out}[/dim]")
+
+
+@app.command()
+def launch(
+    run_id: str,
+    top: int = typer.Option(3, help="How many of the most profitable businesses get a page"),
+    config: str = typer.Option("config.yaml"),
+    mock: bool = typer.Option(False, help="Use template copy instead of Claude (no API key, no cost)"),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip the confirmation prompt"),
+) -> None:
+    """Build concept landing pages for a run's top business ideas (local files only)."""
+    from .landing import build_sites, top_businesses
+
+    cfg = load_config(config)
+    runs_dir = cfg.get("runs_dir", "runs")
+    s = load_state(runs_dir, run_id)
+    picks = top_businesses(s, top)
+    if not picks:
+        console.print("[yellow]No business in this run made a profit, so there's nothing to build.[/yellow]")
+        raise typer.Exit(1)
+    t = Table(title=f"Top {len(picks)} ideas from {run_id}")
+    for col in ("Business", "Niche", "Founder", "Lifetime profit"):
+        t.add_column(col)
+    for b in picks:
+        t.add_row(escape(b.name), b.niche, escape(s.agent(b.owner).name), f"${b.total_profit:,.0f}")
+    console.print(t)
+    if not mock:
+        console.print(f"[dim]This makes {len(picks)} Claude call(s) with {cfg['model']}.[/dim]")
+    if not yes and not typer.confirm("Generate landing pages for these?", default=True):
+        raise typer.Exit()
+    llm = make_llm(cfg, mock)
+    out = Path(runs_dir) / run_id / "sites"
+    manifest = build_sites(s, llm, out, top)
+    for m in manifest:
+        console.print(f"  [green]✓[/green] {escape(m['name'])}: {escape(m['headline'])}  ->  {out / m['path']}")
+    if not mock:
+        console.print(f"[dim]Usage: {llm.usage.to_dict()}[/dim]")
+    console.print("Pages are local concept previews; nothing was published. "
+                  "View them from the dashboard (bizarena serve).")
 
 
 if __name__ == "__main__":

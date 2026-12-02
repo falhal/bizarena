@@ -7,6 +7,7 @@ min_launch_budget: 1000
 model: claude-opus-5-5
 effort: medium          # low | medium | high | xhigh | max
 judge_effort: low       # market judge is a simpler task
+page_effort: medium     # landing page copywriting (bizarena launch)
 runs_dir: runs
 
 # Personas compete against each other. Add/remove freely (id must be unique).

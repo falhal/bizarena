@@ -39,6 +39,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
 td.num, th.num { text-align: right; }
+a { color: var(--series-1); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-secondary); }
 .pos { color: var(--good); } .neg { color: var(--critical); }
@@ -71,6 +72,10 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 12px
       <div class="legend" id="legend"></div>
       <div id="chart"><svg id="svg" role="img" aria-label="Net worth per founder by month"></svg><div class="tooltip" id="tip"></div></div>
       <details><summary>Show as table</summary><table id="nwTable"></table></details>
+    </section>
+    <section class="card full">
+      <h2>Landing pages</h2>
+      <div id="sites" class="muted">No pages yet. Build them with <code>bizarena launch &lt;run_id&gt;</code>.</div>
     </section>
     <section class="card full">
       <h2>Founders &amp; businesses</h2>
@@ -108,6 +113,13 @@ async function refresh() {
   const s = await r.json();
   lastState = s;
   render(s);
+  const sites = await (await fetch(`/api/runs/${encodeURIComponent(current)}/sites`)).json();
+  $("sites").innerHTML = sites.length
+    ? `<table><tr><th>Business</th><th>Headline</th><th class="num">Lifetime profit</th><th></th></tr>` +
+      sites.map(x => `<tr><td><b>${esc(x.name)}</b> <span class="tag">${esc(x.niche)}</span></td><td>${esc(x.headline)}</td>
+        <td class="num">${money(x.total_profit)}</td>
+        <td class="num"><a href="/sites/${encodeURIComponent(current)}/${encodeURIComponent(x.slug)}/" target="_blank" rel="noopener">Open page ↗</a></td></tr>`).join("") + `</table>`
+    : 'No pages yet. Build them with <code>bizarena launch &lt;run_id&gt;</code>.';
 }
 
 function render(s) {

@@ -64,13 +64,13 @@ class ClaudeLLM:
     """
 
     def __init__(self, model: str = "claude-opus-5-5", effort: str = "medium",
-                 judge_effort: str = "low") -> None:
+                 judge_effort: str = "low", page_effort: str = "medium") -> None:
         import anthropic  # imported lazily so --mock works without credentials
 
         self.anthropic = anthropic
         self.client = anthropic.Anthropic()
         self.model = model
-        self.effort = {"decide": effort, "judge": judge_effort}
+        self.effort = {"decide": effort, "judge": judge_effort, "page": page_effort}
         self.usage = Usage()
 
     def parse(self, kind: str, system: str, user: str, schema: type[T],
@@ -158,6 +158,10 @@ class MockLLM:
             return self._decide(ctx)  # type: ignore[return-value]
         if schema is MarketVerdict:
             return self._judge(ctx)  # type: ignore[return-value]
+        if kind == "page":
+            from .landing import mock_copy
+
+            return mock_copy(ctx["business"])  # type: ignore[return-value]
         raise LLMError(f"mock cannot produce {schema}")
 
     def _decide(self, ctx: dict) -> Decision:

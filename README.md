@@ -27,6 +27,7 @@ bizarena run --rounds 12               # real Claude agents
 bizarena run --rounds 12 --research    # agents may also web-search real trends
 bizarena serve                         # live dashboard at http://127.0.0.1:8000
 bizarena report <run_id>               # markdown: best ideas found + post-mortems
+bizarena launch <run_id> --top 3       # concept landing pages for the most profitable ideas
 bizarena runs                          # list runs
 pytest                                 # tests
 ```
@@ -43,9 +44,16 @@ token usage and an estimated cost.
 | `bizarena/arena.py` | Round loop: decide (parallel) → judge → apply → simulate → settle |
 | `bizarena/llm.py` | Claude structured-output client (refusal fallbacks, prompt caching) + `MockLLM` |
 | `bizarena/events.py` | Random market shocks |
+| `bizarena/landing.py` | Landing page builder: Claude writes the copy, a fixed template renders it |
 | `bizarena/web/` | FastAPI and a single-page dashboard |
 
-## Next steps (not built)
-Real-world launches (landing pages, Stripe, ads) are intentionally out of scope. A natural next
-step is to take the report's top ideas and have an agent build landing pages for them, with
-human approval before anything is published or spends money.
+## Landing pages
+`bizarena launch <run_id>` picks the run's most profitable businesses and asks for confirmation.
+It then has Claude write conversion copy for each one (headline, problem, features, steps,
+pricing anchored on the simulated price, FAQ) as structured data. A fixed HTML template renders
+the copy, so the model never writes raw HTML or JS, and all copy is escaped. Pages are saved to
+`runs/<run_id>/sites/<slug>/index.html` and linked from the dashboard.
+
+The pages are **local concept previews only**. Each carries a visible "concept" banner and a
+`noindex` tag, and its waitlist form doesn't send anything. Publishing them, or adding a real
+signup backend, is left as a deliberate manual step for you.

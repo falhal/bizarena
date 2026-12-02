@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -38,5 +39,21 @@ def create_app(runs_dir: str = "runs") -> FastAPI:
         for b in d["businesses"]:
             b["valuation"] = round(s.business(b["id"]).valuation(), 2)
         return JSONResponse(d)
+
+    @app.get("/api/runs/{run_id}/sites")
+    def sites(run_id: str) -> list[dict]:
+        if "/" in run_id or ".." in run_id:
+            raise HTTPException(404, "run not found")
+        p = Path(runs_dir) / run_id / "sites" / "manifest.json"
+        return json.loads(p.read_text()) if p.exists() else []
+
+    @app.get("/sites/{run_id}/{slug}/")
+    def site(run_id: str, slug: str) -> FileResponse:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", run_id) or not re.fullmatch(r"[a-z0-9-]+", slug) or ".." in run_id:
+            raise HTTPException(404, "not found")
+        p = Path(runs_dir) / run_id / "sites" / slug / "index.html"
+        if not p.exists():
+            raise HTTPException(404, "not found")
+        return FileResponse(p)
 
     return app

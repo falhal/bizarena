@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cairnline Concept Launch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: an outdoor poster brand's storefront, plus its internal brand kit and launch plan
+   IDEA a screen-printed trail poster: topo contours, one bold route line, an elevation band
+   PICTURE generated trail posters framed on a wall; your own GPX route drawn as a poster
+   COLOUR night ink, alpenglow orange, snow white, lichen accent, granite neutrals
+   TYPE Big Shoulders Display + Inter
+   LAYOUT site: night hero with framed poster beside headline, gallery grid, then bands; phone: stacked */
+:root{color-scheme:light;--ink:#14213d;--ink2:#1d2d52;--glow:#ff7a59;--snow:#ffffff;--lichen:#c5d86d;--granite:#6b7280;--mist:#eef1f6;--line:#dde2ea;--text:#14213d;--muted:#5b6474}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--snow)}
+body{color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.02;margin:0;letter-spacing:.005em}
+a{color:inherit}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;background:var(--glow);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lichen);outline-offset:2px}
+.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(40px,6vw,88px) 0}
+/* concept bar */
+.cbar{background:#0b1426;color:#cfd8ea;font-size:14px}
+.cbar .wrap{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;min-height:48px;padding-block:6px}
+.cbar b{color:#fff}.cbar nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.cbar nav a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;min-height:40px;display:inline-flex;align-items:center}
+.cbar nav a[aria-current=page]{background:var(--glow);color:var(--ink)}
+.view{display:none}.view.on{display:block}
+/* site */
+.hero{background:var(--ink);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 80% 20%,rgba(255,122,89,.22),transparent 55%)}
+.snav{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:900 26px "Big Shoulders Display";letter-spacing:.06em;text-decoration:none}
+.snav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;flex-wrap:wrap}.snav ul a{text-decoration:none;font-weight:500;opacity:.85}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(24px,5vw,64px) 0 clamp(48px,7vw,96px)}
+.hero h1{font-size:clamp(52px,7.5vw,104px);font-weight:900}
+.hero h1 span{color:var(--glow)}
+.hero p{font-size:clamp(18px,1.6vw,21px);color:#cfd8ea;max-width:34em;margin:20px 0 28px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px;color:#cfd8ea;font-size:14px}.facts b{display:block;color:#fff;font:800 28px "Big Shoulders Display"}
+.wall{position:relative;display:grid;place-items:center;padding:20px}
+.frame{background:#0b0f19;padding:14px;box-shadow:0 30px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);border-radius:4px}
+.frame .mat{background:#fff;padding:18px}
+.frame svg{display:block;width:100%;height:auto}
+.hero .frame{width:min(100%,400px);transform:rotate(-1.5deg)}
+.hero .frame.b2{position:absolute;width:min(46%,210px);right:-2%;bottom:-6%;transform:rotate(4deg)}
+.sec-h{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.sec-h h2{font-size:clamp(40px,5vw,64px);font-weight:900}.sec-h p{margin:0;color:var(--muted);max-width:36em}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.card{align-self:start;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;display:block;border-radius:0;min-height:0;font:inherit}
+.card .frame{padding:9px;transition:transform .25s}.card .frame .mat{padding:10px}
+.card:hover .frame{transform:translateY(-4px)}
+.card h3{font-size:24px;margin-top:14px}.card small{color:var(--muted);display:block}
+.wallbg{background:linear-gradient(#eef1f6,#e4e8ef)}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+.route{background:var(--ink);color:#fff}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.route h2{font-size:clamp(40px,5vw,64px);font-weight:900}.route p{color:#cfd8ea}
+.drop{display:block;border:2px dashed #5d6f99;border-radius:16px;padding:22px;text-align:center;cursor:pointer;margin:22px 0 10px}
+.drop:hover{border-color:var(--glow)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:18px;color:#fff}
+#rmsg{font-size:14px;color:#cfd8ea;min-height:1.5em}
+.route .frame{width:min(100%,380px);margin:0 auto}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.step{border-top:3px solid var(--ink);padding-top:16px}.step b{font:900 44px "Big Shoulders Display";color:var(--glow)}
+.step h3{font-size:28px;margin:6px 0}.step p{margin:0;color:var(--muted)}
+.prices{background:var(--mist)}
+.ptable{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.price{background:#fff;border-radius:14px;padding:20px;border:1px solid var(--line)}
+.price.hl{background:var(--ink);color:#fff;border-color:var(--ink)}
+.price h3{font-size:26px}.price .num{font:900 46px "Big Shoulders Display";margin:10px 0 4px;white-space:nowrap}.price p{margin:0;font-size:14px;color:inherit;opacity:.75}
+.faq{max-width:820px}.faq details{border-bottom:1px solid var(--line);padding:16px 0}.faq summary{cursor:pointer;font-weight:600;font-size:18px}.faq p{color:var(--muted);margin:10px 0 0}
+.join{background:var(--glow)}
+.jgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+.join h2{font-size:clamp(44px,6vw,80px);font-weight:900}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input[type=email],select{font:16px Inter;min-height:48px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);flex:1 1 220px}
+.join button{background:var(--ink);color:#fff;min-height:48px}
+#jmsg{font-weight:600;margin-top:10px;min-height:1.5em}
+footer{background:#0b1426;color:#aab4c8;font-size:14px;padding:36px 0}
+footer .wrap{display:flex;gap:16px 40px;justify-content:space-between;flex-wrap:wrap}
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:30;background:rgba(9,14,28,.92);display:none;padding:max(16px,3vw)}
+.lb.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:28px;align-items:center;max-width:1100px;margin:0 auto}
+.lb .frame{width:min(100%,62vh);margin:0 auto}
+.panel{background:#fff;border-radius:18px;padding:24px;color:var(--ink)}
+.panel h3{font-size:40px}.panel .sub{color:var(--muted);margin:4px 0 16px}
+.cws{display:flex;gap:10px;margin:8px 0 16px}.cws button{width:44px;height:44px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line)}
+.cws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--glow)}
+.lbnav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.lbnav button{background:var(--mist)}
+/* brand + plan */
+.doc{max-width:1100px}
+.doc h1{font-size:clamp(48px,6vw,84px);font-weight:900}.doc .lede{font-size:20px;color:var(--muted);max-width:40em}
+.doc h2{font-size:38px;font-weight:900;margin:56px 0 16px;padding-top:24px;border-top:2px solid var(--ink)}
+.logos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.lg{border-radius:16px;padding:40px;display:grid;place-items:center;min-height:200px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.chip{border-radius:14px;overflow:hidden;border:1px solid var(--line)}.chip i{display:block;height:110px}.chip div{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chip button{min-height:36px;padding:0 12px;font-size:14px;background:var(--mist)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.box{background:var(--mist);border-radius:16px;padding:22px}.box h3{font-size:26px;margin-bottom:8px}
+.box ul{margin:0;padding-left:20px}
+.do{border-left:5px solid #2f9e6b}.dont{border-left:5px solid var(--glow)}
+.posters3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.metric{background:var(--ink);color:#fff;border-radius:16px;padding:18px}.metric b{font:900 44px "Big Shoulders Display";display:block;color:var(--glow)}
+.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.week{border:1px solid var(--line);border-radius:16px;padding:18px}.week h3{font-size:28px}.week small{color:var(--muted)}
+.week label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.week input{width:20px;height:20px;margin-top:2px;accent-color:var(--glow);flex:none}
+.brow{display:grid;grid-template-columns:11.5em minmax(0,1fr) 5em;gap:12px;align-items:center;margin:8px 0}
+.brow .bar{height:16px;background:var(--mist);border-radius:8px;overflow:hidden}.brow .bar i{display:block;height:100%;background:var(--glow)}.brow b{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.gate{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:#fff1ec;color:#a43a1c;white-space:nowrap}
+@media(max-width:980px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.ptable{grid-template-columns:repeat(2,minmax(0,1fr))}.weeks,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sw{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.hgrid,.rgrid,.jgrid,.two,.logos{grid-template-columns:minmax(0,1fr)}.steps,.posters3{grid-template-columns:minmax(0,1fr)}.lb.on{grid-template-columns:minmax(0,1fr);overflow-y:auto;align-items:start}.snav ul{display:none}.hero .frame.b2{display:none}.lb .frame{width:min(100%,320px)}}
+@media(max-width:480px){.gallery,.ptable,.weeks,.metrics,.sw{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.card .frame{transition:none}}
+</style>
+</head>
+<body>
+<div class="cbar"><div class="wrap"><span><b>Cairnline</b> · concept launch from BizArena (originally pitched as "Summit Prints"). Not a live store.</span>
+<nav aria-label="Concept launch views"><a href="#site">Website</a><a href="#brand">Brand kit</a><a href="#plan">Launch plan</a></nav></div></div>
+
+<main>
+<!-- ======================= WEBSITE ======================= -->
+<section class="view" id="view-site">
+  <header class="hero"><div class="wrap">
+    <div class="snav"><a class="logo" href="#site" aria-label="Cairnline home"><span class="lmark"></span>CAIRNLINE</a>
+      <ul><li><a href="#shop">Trails</a></li><li><a href="#your-route">Your route</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul>
+      <a class="btn" href="#join">Join the waitlist</a></div>
+    <div class="hgrid">
+      <div><h1>The trail you finished, <span>on your wall.</span></h1>
+        <p>Cairnline turns famous hikes and your own GPS tracks into clean, topographic posters with the route, the climb and the numbers that made it hard.</p>
+        <div class="cta"><a class="btn" href="#shop">Browse trail posters</a><a class="btn ghost" href="#your-route">Make your route</a></div>
+        <div class="facts"><span><b>8</b>launch trails</span><span><b>3</b>colourways</span><span><b>from $38</b>printed to order</span></div></div>
+      <div class="wall"><div class="frame" id="heroA"></div><div class="frame b2" id="heroB"></div></div>
+    </div></div></header>
+
+  <section class="band wallbg" id="shop"><div class="wrap">
+    <div class="sec-h"><h2>Launch trails</h2><p>Eight classic hikes to start. Tap a poster to preview colourways and sizes.</p></div>
+    <div class="gallery" id="gallery"></div>
+    <p class="note">Concept designs: route shapes are illustrative and stats are approximate (~). Final prints would be drawn from open map data (© OpenStreetMap contributors) and checked against official trail figures.</p>
+  </div></section>
+
+  <section class="band route" id="your-route"><div class="wrap rgrid">
+    <div><h2>Your route, your poster.</h2>
+      <p>Export the GPX file from your watch or hiking app and drop it here. We draw your exact line, your elevation profile, your distance and your climb.</p>
+      <label class="drop" for="gpx"><b>Choose a GPX file</b><span>Try it now: the preview is drawn in your browser and your file is never uploaded.</span><input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml"></label>
+      <div id="rmsg">No file yet, so this shows a sample route.</div>
+      <p style="font-size:14px">Custom prints from $49 once the store opens.</p></div>
+    <div class="frame" id="yourPoster"></div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="sec-h"><h2>How it's made</h2></div>
+    <div class="steps">
+      <div class="step"><b>01</b><h3>Pick a trail</h3><p>Choose a launch trail or upload your own track, then a colourway and size.</p></div>
+      <div class="step"><b>02</b><h3>Printed to order</h3><p>A print-on-demand partner prints on heavyweight matte archival paper. Nothing sits in a warehouse.</p></div>
+      <div class="step"><b>03</b><h3>At your door</h3><p>Ships rolled in a tube, or framed and ready to hang, in about 5 working days (target).</p></div>
+    </div></div></section>
+
+  <section class="band prices" id="pricing"><div class="wrap">
+    <div class="sec-h"><h2>Sizes &amp; pricing</h2><p>Concept pricing, in USD. Shipping is calculated at checkout.</p></div>
+    <div class="ptable" id="ptable"></div></div></section>
+
+  <section class="band" id="faq"><div class="wrap faq">
+    <div class="sec-h"><h2>Questions</h2></div>
+    <details><summary>When can I order?</summary><p>Cairnline is a concept. Join the waitlist and you'll be first to hear when the store opens.</p></details>
+    <details><summary>Which file formats work for custom routes?</summary><p>GPX, which most watches and hiking apps export. More formats can follow.</p></details>
+    <details><summary>Are the maps accurate?</summary><p>Final prints would use open map and elevation data with proper attribution. The concept designs on this page are illustrative.</p></details>
+    <details><summary>Can I request a trail?</summary><p>Yes. Mention it when you join the waitlist; requests shape which trails come next.</p></details>
+    <details><summary>Are you affiliated with any park or trail organisation?</summary><p>No. Cairnline isn't affiliated with or endorsed by any park, trail or land-management organisation.</p></details>
+  </div></section>
+
+  <section class="band join" id="join"><div class="wrap jgrid">
+    <h2>Be first on the trail.</h2>
+    <div><form id="jform"><input type="email" id="jemail" required placeholder="you@example.com" aria-label="Email"><select id="jtrail" aria-label="Trail you want most"></select><button>Join the waitlist</button></form>
+      <div id="jmsg" aria-live="polite"></div></div>
+  </div></section>
+  <footer><div class="wrap"><span><b style="color:#fff">CAIRNLINE</b> · trail posters, printed to order. Concept business, no store yet.</span><span>Map data on final prints: © OpenStreetMap contributors (ODbL).</span></div></footer>
+</section>
+
+<!-- ======================= BRAND KIT ======================= -->
+<section class="view" id="view-brand"><div class="wrap band doc">
+  <h1>Cairnline brand kit</h1>
+  <p class="lede">A cairn is the stack of stones hikers leave to mark the way. Cairnline marks the trails people are proud of. The name replaces the working title "Summit Prints", which is likely already used by existing print shops.</p>
+  <h2>Logo</h2>
+  <div class="logos"><div class="lg" style="background:var(--ink);color:#fff" id="logoDark"></div><div class="lg" style="background:var(--mist);color:var(--ink)" id="logoLight"></div></div>
+  <p class="note">Clear space: the height of the top stone on every side. Minimum size: 24px mark, 96px lockup.</p>
+  <h2>Colour</h2><div class="sw" id="swatches"></div>
+  <h2>Type</h2>
+  <div class="two"><div class="box"><div class="disp" style="font-size:64px;font-weight:900">HALF DOME</div><p>Big Shoulders Display 800–900. Poster titles, headlines and numbers.</p></div>
+    <div class="box"><div style="font:600 26px Inter">14 miles. 4,800 feet. One cable route.</div><p>Inter 400–700. Body text, UI and captions.</p></div></div>
+  <h2>Voice</h2>
+  <div class="two"><div class="box do"><h3>Do</h3><ul><li>Plain, specific and outdoorsy: "The climb you earned."</li><li>Respect the land: leave no trace, stay on trail.</li><li>Give real numbers, marked "~" when approximate.</li></ul></div>
+    <div class="box dont"><h3>Don't</h3><ul><li>Hype ("epic!!", "insane views").</li><li>Imply park endorsement or use park logos.</li><li>Invent reviews, customer counts or press.</li></ul></div></div>
+  <h2>Poster system</h2>
+  <p>Fixed grid on a 3:4 sheet: map field (top 70%), elevation band, then title and stats. One route colour per colourway, contours always one step from the background.</p>
+  <div class="posters3" id="cwDemo"></div>
+</div></section>
+
+<!-- ======================= LAUNCH PLAN ======================= -->
+<section class="view" id="view-plan"><div class="wrap band doc">
+  <h1>30-day launch plan</h1>
+  <p class="lede">Goal: prove people will pay for Cairnline posters, using about $600 and roughly 6 hours a week, before investing in custom-route tooling. Nothing below goes live without your approval.</p>
+  <h2>Success after 30 days</h2>
+  <div class="metrics"><div class="metric"><b>150</b>waitlist sign-ups</div><div class="metric"><b>25</b>paid orders</div><div class="metric"><b>&lt;$12</b>cost per sale</div><div class="metric"><b>3</b>trail requests with 10+ votes</div></div>
+  <h2>Week by week</h2>
+  <div class="weeks" id="weeks"></div>
+  <p class="note">Ticks are saved in this browser only.</p>
+  <h2>Budget: $600</h2><div id="budget"></div>
+  <h2>Approval gates</h2>
+  <p>These steps spend money or publish in public, so they wait for your go-ahead.</p>
+  <div class="scroll"><table><thead><tr><th>Step</th><th>What happens</th><th>Cost</th><th>Status</th></tr></thead><tbody id="gates"></tbody></table></div>
+  <h2>Partners to evaluate</h2>
+  <div class="scroll"><table><thead><tr><th>Need</th><th>Options to compare</th><th>Deciding factor</th></tr></thead><tbody>
+    <tr><td>Print on demand</td><td>Printful, Gelato, Prodigi</td><td>Archival paper quality, frame option, shipping to US/EU</td></tr>
+    <tr><td>Storefront</td><td>Shopify starter plan or an Etsy shop</td><td>Fees vs. built-in search traffic</td></tr>
+    <tr><td>Map and elevation data</td><td>OpenStreetMap, open elevation datasets</td><td>Licence terms and attribution</td></tr>
+    <tr><td>Waitlist</td><td>Any email tool with a free tier</td><td>Double opt-in, export</td></tr>
+  </tbody></table></div>
+  <h2>Competition</h2>
+  <div class="two"><div class="box"><h3>Already out there</h3><ul><li>Route-to-poster tools inside hiking apps, such as PeakVisor's Track Poster.</li><li>Shaded-relief trail poster shops, such as East of Nowhere.</li><li>Generic map-print sellers on marketplaces.</li></ul></div>
+    <div class="box"><h3>Cairnline's angle</h3><ul><li>One consistent, collectible poster system across trails.</li><li>Your own track printed in the same style as the classics.</li><li>Trail requests from the community decide the next drops.</li></ul></div></div>
+  <h2>Risks</h2>
+  <div class="scroll"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody>
+    <tr><td>Thin margins on print-on-demand</td><td>Lead with framed and custom prints; review partner pricing before setting final prices.</td></tr>
+    <tr><td>Map data licences and attribution</td><td>Use openly licensed data only, with attribution on every print.</td></tr>
+    <tr><td>Easy to copy</td><td>Build the waitlist and trail-request community early; keep a distinct visual system.</td></tr>
+    <tr><td>Name conflicts</td><td>Run a trademark search on "Cairnline" before buying the domain.</td></tr>
+  </tbody></table></div>
+</div></section>
+</main>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Poster preview">
+  <div class="frame" id="lbPoster"></div>
+  <div class="panel"><h3 id="lbName"></h3><div class="sub" id="lbSub"></div>
+    <b>Colourway</b><div class="cws" id="lbCw"></div>
+    <label for="lbSize"><b>Size</b></label><select id="lbSize" style="width:100%;margin:8px 0 14px"></select>
+    <div style="font:900 40px 'Big Shoulders Display'" id="lbPrice"></div>
+    <a class="btn" href="#join" id="lbJoin" style="width:100%;margin-top:10px">Join the waitlist for this print</a>
+    <div class="lbnav"><button id="lbPrev">← Prev</button><button id="lbNext">Next →</button><button id="lbClose">Close</button></div></div>
+</div>
+
+<script>
+{
+const TRAILS=[
+ {n:'Half Dome',r:'Yosemite National Park, California',s:['~16 mi round trip','~4,800 ft gain']},
+ {n:'Angels Landing',r:'Zion National Park, Utah',s:['~5.4 mi round trip','~1,500 ft gain']},
+ {n:'West Highland Way',r:'Milngavie to Fort William, Scotland',s:['~96 mi','5–8 days']},
+ {n:'Tour du Mont Blanc',r:'France · Italy · Switzerland',s:['~170 km loop','~10,000 m gain']},
+ {n:'Kalalau Trail',r:'Nāpali Coast, Kauaʻi, Hawaiʻi',s:['~11 mi one way','permit required']},
+ {n:'Tongariro Alpine Crossing',r:'Tongariro National Park, New Zealand',s:['~19 km','~800 m gain']},
+ {n:'Kungsleden',r:'Abisko to Hemavan, Swedish Lapland',s:['~440 km','4–6 weeks']},
+ {n:'Mount Fuji · Yoshida Trail',r:'Yamanashi, Japan',s:['summit 3,776 m','~1,400 m gain']}];
+const CW=[{name:'Night',bg:'#14213d',c:'#24365e',r:'#ff7a59',t:'#ffffff',e:'#c5d86d'},{name:'Snow',bg:'#ffffff',c:'#e3e7ee',r:'#14213d',t:'#14213d',e:'#ff7a59'},{name:'Alpenglow',bg:'#ff7a59',c:'#ff9478',r:'#14213d',t:'#14213d',e:'#ffffff'}];
+const SIZES=[['12×16 in',38],['18×24 in',54],['24×36 in',72]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>{let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
+const f1=v=>v.toFixed(1);
+function smooth(pts){let d=`M${f1(pts[0][0])} ${f1(pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=` C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`}return d}
+function contours(R,cw){let g='';for(let h=0;h<2;h++){const cx=40+R()*220,cy=50+R()*190,ph=R()*6,ph2=R()*6;for(let r=14;r<200;r+=13){const pts=[];for(let k=0;k<=56;k++){const a=k/56*Math.PI*2,rr=r*(1+.16*Math.sin(3*a+ph+r*.02)+.08*Math.sin(5*a+ph2));pts.push([cx+Math.cos(a)*rr*1.15,cy+Math.sin(a)*rr*.9])}g+=`<path d="${smooth(pts)}" fill="none" stroke="${cw.c}" stroke-width="1.1"/>`}}return g}
+/* Build a poster: route = [[x,y] in 0..1], prof = elevations (any scale) */
+function poster(t,cw,route,prof,id){
+  const R=rng(hash(t.n+cw.name));
+  if(!route){route=[];let x=.12+R()*.15,y=.75-R()*.2;for(let k=0;k<8;k++){route.push([x,y]);x=Math.min(.9,x+.08+R()*.06);y=Math.max(.12,Math.min(.85,y+(R()-.55)*.35))}}
+  if(!prof){prof=[];let e=.2;for(let k=0;k<40;k++){e=Math.max(.05,Math.min(1,e+(R()-.42)*.18));prof.push(e)}}
+  const mx=[24,276],my=[34,262],pts=route.map(([a,b])=>[mx[0]+a*(mx[1]-mx[0]),my[0]+b*(my[1]-my[0])]);
+  const pmin=Math.min(...prof),pmax=Math.max(...prof),py=v=>330-(v-pmin)/((pmax-pmin)||1)*36;
+  const pa=prof.map((v,k)=>`${f1(24+k/(prof.length-1)*252)} ${f1(py(v))}`);
+  const cid='c'+(id||hash(t.n+cw.name));
+  return `<svg viewBox="0 0 300 400" role="img" aria-label="${esc(t.n)} poster, ${cw.name} colourway"><defs><clipPath id="${cid}"><rect x="12" y="12" width="276" height="262"/></clipPath></defs>
+  <rect width="300" height="400" fill="${cw.bg}"/><g clip-path="url(#${cid})">${contours(R,cw)}</g>
+  <path d="${smooth(pts)}" fill="none" stroke="${cw.bg}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${smooth(pts)}" fill="none" stroke="${cw.r}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="5.5" fill="${cw.bg}" stroke="${cw.r}" stroke-width="3"/><path d="M${f1(pts[pts.length-1][0])} ${f1(pts[pts.length-1][1])}v-16l10 5-10 5" fill="${cw.e}" stroke="${cw.r}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 330 L${pa.join(' L')} L276 330Z" fill="${cw.r}" opacity=".9"/><line x1="24" x2="276" y1="331" y2="331" stroke="${cw.t}" stroke-width="1"/>
+  <text x="24" y="358" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="${t.n.length>20?19:t.n.length>14?23:28}" fill="${cw.t}" letter-spacing=".5">${esc(t.n.toUpperCase())}</text>
+  <text x="24" y="371" font-family="Inter,sans-serif" font-size="8" fill="${cw.t}" opacity=".8">${esc(t.r)}</text>
+  <text x="24" y="383" font-family="Inter,sans-serif" font-size="8" font-weight="700" fill="${cw.t}">${esc(t.s.join('  ·  '))}</text>
+  <text x="24" y="395" font-family="Inter,sans-serif" font-size="6" fill="${cw.t}" opacity=".55">${t.tag||'CAIRNLINE · CONCEPT · ROUTE ILLUSTRATIVE'}</text></svg>`}
+const framed=svg=>`<div class="mat">${svg}</div>`;
+function mark(stroke){return `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><ellipse cx="17" cy="29" rx="14" ry="4.5" fill="${stroke}"/><ellipse cx="17" cy="21.5" rx="10.5" ry="4" fill="${stroke}" opacity=".85"/><ellipse cx="17" cy="14.5" rx="7.5" ry="3.5" fill="${stroke}" opacity=".7"/><ellipse cx="17" cy="8" rx="4.5" ry="3" fill="#ff7a59"/></svg>`}
+/* site */
+document.querySelectorAll('.lmark').forEach(e=>e.innerHTML=mark('#ffffff'));
+document.getElementById('heroA').innerHTML=framed(poster(TRAILS[0],CW[0],null,null,'h1'));
+document.getElementById('heroB').innerHTML=framed(poster(TRAILS[3],CW[2],null,null,'h2'));
+document.getElementById('gallery').innerHTML=TRAILS.map((t,i)=>`<button class="card" data-i="${i}" aria-label="Preview ${esc(t.n)}"><div class="frame">${framed(poster(t,CW[i%3],null,null,'g'+i))}</div><h3>${esc(t.n)}</h3><small>${esc(t.r)} · from $38</small></button>`).join('');
+document.getElementById('ptable').innerHTML=SIZES.map(([s,p],k)=>`<div class="price${k===1?' hl':''}"><h3>${s}</h3><div class="num">$${p}</div><p>${['Desk and shelf size','Most popular wall size','Statement piece'][k]}</p></div>`).join('')+`<div class="price"><h3>Framed</h3><div class="num">+$45</div><p>Black or oak frame, ready to hang</p></div><div class="price"><h3>Your route</h3><div class="num">$49+</div><p>Your GPX track, any size</p></div>`;
+document.getElementById('jtrail').innerHTML='<option value="">Trail you want most (optional)</option>'+TRAILS.map(t=>`<option>${esc(t.n)}</option>`).join('')+'<option>My own route</option>';
+document.getElementById('jform').onsubmit=e=>{e.preventDefault();document.getElementById('jmsg').textContent="You're on the concept waitlist. (Concept page: nothing was sent or stored.)";e.target.reset()};
+/* lightbox */
+let L={i:0,cw:0};const lb=document.getElementById('lb');
+function lbShow(){const t=TRAILS[L.i];document.getElementById('lbPoster').innerHTML=framed(poster(t,CW[L.cw],null,null,'lb'));document.getElementById('lbName').textContent=t.n;document.getElementById('lbSub').textContent=`${t.r} · ${t.s.join(' · ')}`;
+  document.getElementById('lbCw').innerHTML=CW.map((c,k)=>`<button aria-label="${c.name} colourway" aria-pressed="${k===L.cw}" data-k="${k}" style="background:${c.bg}"></button>`).join('');lbPrice()}
+function lbPrice(){const v=+document.getElementById('lbSize').value;document.getElementById('lbPrice').textContent=`$${v}`}
+document.getElementById('lbSize').innerHTML=SIZES.map(([s,p])=>`<option value="${p}">${s} · $${p}</option>`).join('')+'<option value="83">12×16 in framed · $83</option><option value="99">18×24 in framed · $99</option>';
+document.getElementById('lbSize').onchange=lbPrice;
+document.getElementById('lbCw').onclick=e=>{const b=e.target.closest('button');if(b){L.cw=+b.dataset.k;lbShow()}};
+const open=i=>{L.i=i;L.cw=i%3;lb.classList.add('on');lbShow();document.getElementById('lbNext').focus()};
+const close=()=>lb.classList.remove('on');
+document.getElementById('gallery').onclick=e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)};
+document.getElementById('lbPrev').onclick=()=>{L.i=(L.i+TRAILS.length-1)%TRAILS.length;lbShow()};
+document.getElementById('lbNext').onclick=()=>{L.i=(L.i+1)%TRAILS.length;lbShow()};
+document.getElementById('lbClose').onclick=close;document.getElementById('lbJoin').onclick=()=>{close();document.getElementById('jtrail').value=TRAILS[L.i].n};
+lb.onclick=e=>{if(e.target===lb)close()};
+addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowRight')document.getElementById('lbNext').click();if(e.key==='ArrowLeft')document.getElementById('lbPrev').click()});
+/* your route (GPX parsed locally) */
+const yp=document.getElementById('yourPoster');
+yp.innerHTML=framed(poster({n:'Your Route',r:'Sample track · upload yours',s:['your distance','your climb']},CW[0],null,null,'yr'));
+const hav=(a,b)=>{const R=6371e3,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+document.getElementById('gpx').onchange=async e=>{const f=e.target.files[0],m=document.getElementById('rmsg');if(!f)return;
+  try{const doc=new DOMParser().parseFromString(await f.text(),'application/xml');const pts=[...doc.getElementsByTagName('trkpt'),...doc.getElementsByTagName('rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),+(p.getElementsByTagName('ele')[0]?.textContent||NaN)]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+    if(pts.length<2)throw new Error('no track points');
+    let dist=0,gain=0;for(let k=1;k<pts.length;k++){dist+=hav(pts[k-1],pts[k]);const d=pts[k][2]-pts[k-1][2];if(d>0)gain+=d}
+    const lat=pts.map(p=>p[0]),lon=pts.map(p=>p[1]),c=Math.cos((Math.min(...lat)+Math.max(...lat))/2*Math.PI/180),w=(Math.max(...lon)-Math.min(...lon))*c||1e-6,h=(Math.max(...lat)-Math.min(...lat))||1e-6,sc=Math.max(w,h);
+    const step=Math.max(1,Math.floor(pts.length/120));const route=pts.filter((_,k)=>k%step===0).map(p=>[.5+((p[1]-(Math.min(...lon)+Math.max(...lon))/2)*c)/sc*.9,.5-((p[0]-(Math.min(...lat)+Math.max(...lat))/2))/sc*.9]);
+    const ele=pts.map(p=>p[2]).filter(isFinite);const prof=ele.length>1?ele.filter((_,k)=>k%Math.max(1,Math.floor(ele.length/60))===0):null;
+    const name=(doc.getElementsByTagName('name')[0]?.textContent||f.name.replace(/\.[^.]+$/,'')).slice(0,28);
+    const stats=[`${(dist/1000).toFixed(1)} km · ${(dist/1609.34).toFixed(1)} mi`,ele.length>1?`${Math.round(gain)} m gain`:'no elevation in file'];
+    yp.innerHTML=framed(poster({n:name,r:'Your track',s:stats,tag:'CAIRNLINE · YOUR TRACK'},CW[0],route,prof,'yr'));m.textContent=`Drawn from ${pts.length.toLocaleString()} points in your file. Nothing was uploaded.`}
+  catch(err){m.textContent="Couldn't read a track from that file. Try a .gpx export from your watch or app."}};
+/* brand kit */
+const lockup=(fg)=>`<div style="display:flex;align-items:center;gap:14px">${mark(fg).replace('width="34" height="34"','width="72" height="72"')}<span style="font:900 64px 'Big Shoulders Display';letter-spacing:.06em">CAIRNLINE</span></div>`;
+document.getElementById('logoDark').innerHTML=lockup('#ffffff');document.getElementById('logoLight').innerHTML=lockup('#14213d');
+const PAL=[['Night ink','#14213d'],['Alpenglow','#ff7a59'],['Snow','#ffffff'],['Lichen','#c5d86d'],['Granite','#6b7280']];
+document.getElementById('swatches').innerHTML=PAL.map(([n,h])=>`<div class="chip"><i style="background:${h}"></i><div><span><b>${n}</b><br><code>${h}</code></span><button data-h="${h}">Copy</button></div></div>`).join('');
+document.getElementById('swatches').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.h);b.textContent='Copied'}catch(_){b.textContent=b.dataset.h}setTimeout(()=>b.textContent='Copy',1500)};
+document.getElementById('cwDemo').innerHTML=CW.map((c,k)=>`<div><div class="frame">${framed(poster(TRAILS[5],c,null,null,'cw'+k))}</div><p><b>${c.name}</b>: route ${c.r}, background ${c.bg}</p></div>`).join('');
+/* plan */
+const WEEKS=[['Week 1','Designs',['Finalise 8 poster designs from open map data','Order one test print of each size','Trademark search on "Cairnline"']],
+ ['Week 2','Storefront',['Pick print partner and storefront','Set up products, prices and shipping','Waitlist page live (approval needed)']],
+ ['Week 3','Soft launch',['Email the waitlist with a founding discount','Post designs in 5 hiking communities (follow each group\'s rules)','Collect trail requests']],
+ ['Week 4','Learn & expand',['Small paid test: $150 on the best-performing design','Review orders, margins, refunds','Decide on custom "your route" prints for month 2']]];
+let ticks={};try{ticks=JSON.parse(localStorage.getItem('cairnline-ticks')||'{}')}catch(_){}
+document.getElementById('weeks').innerHTML=WEEKS.map(([w,s,items],k)=>`<div class="week"><small>${w}</small><h3>${s}</h3>${items.map((it,j)=>`<label><input type="checkbox" data-t="${k}-${j}" ${ticks[k+'-'+j]?'checked':''}>${esc(it)}</label>`).join('')}</div>`).join('');
+document.getElementById('weeks').onchange=e=>{const t=e.target.dataset.t;if(!t)return;ticks[t]=e.target.checked;try{localStorage.setItem('cairnline-ticks',JSON.stringify(ticks))}catch(_){}};
+const BUD=[['Designs & test prints',240],['Marketing tests',270],['Tools & fees',60],['Reserve',30]];
+document.getElementById('budget').innerHTML=BUD.map(([n,v])=>`<div class="brow"><span>${n}</span><span class="bar"><i style="width:${v/270*100}%"></i></span><b>$${v}</b></div>`).join('');
+const GATES=[['Buy the domain','Register a cairnline domain after the trademark search','~$15/yr'],['Open the store','Create the storefront and print-partner accounts','$0–39/mo'],['Publish the waitlist page','Make the site public and start collecting emails','$0'],['Community posts','Post designs in hiking groups under Cairnline','$0'],['First ad test','Spend up to $150 on one design','≤ $150']];
+document.getElementById('gates').innerHTML=GATES.map(([s,w,c])=>`<tr><td><b>${s}</b></td><td>${w}</td><td style="white-space:nowrap">${c}</td><td><span class="gate">Needs your OK</span></td></tr>`).join('');
+/* routing */
+const VIEWS=['site','brand','plan'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:(document.getElementById(h)&&document.getElementById('view-site').contains(document.getElementById(h))?'site':'site');
+  VIEWS.forEach(x=>document.getElementById('view-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('.cbar nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  if(VIEWS.includes(h))scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>

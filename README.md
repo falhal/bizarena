@@ -48,6 +48,11 @@ bizarena serve                           # then open http://127.0.0.1:8000/offic
 
 Without a key, or when opened as a plain file, the page uses its 24 built-in sample ideas.
 
+## Launches
+Greenlit businesses move into [`launches/`](launches/). First up: **Cairnline**, a concept launch
+of the trail-poster pitch (website, poster designs, brand kit and 30-day plan); open
+`launches/cairnline/index.html` in a browser.
+
 ## Setup
 ```bash
 python -m venv .venv && . .venv/bin/activate

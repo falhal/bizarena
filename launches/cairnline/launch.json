@@ -1,0 +1,26 @@
+{
+  "brand": "Cairnline",
+  "slug": "cairnline",
+  "status": "concept",
+  "source_pitch": {
+    "name": "Summit Prints",
+    "founder": "Eddie (E-com operator)",
+    "line": "Print-on-demand posters of local hiking trail maps with elevation profiles.",
+    "origin": "Command Deck sample idea"
+  },
+  "offer": {
+    "prices_usd": {"12x16": 38, "18x24": 54, "24x36": 72, "framed_addon": 45, "custom_route_from": 49},
+    "launch_budget_usd": 600,
+    "hours_per_week": 6
+  },
+  "deliverables": ["concept website", "8 poster designs", "brand kit", "30-day launch plan", "in-browser GPX poster preview"],
+  "approval_gates": [
+    {"step": "Buy the domain", "cost": "~$15/yr", "approved": false},
+    {"step": "Open the store and print-partner accounts", "cost": "$0-39/mo", "approved": false},
+    {"step": "Publish the waitlist page", "cost": "$0", "approved": false},
+    {"step": "Community posts", "cost": "$0", "approved": false},
+    {"step": "First ad test", "cost": "<= $150", "approved": false}
+  ],
+  "concept_page": "https://claude.ai/artifact/GJhH4zA6EfA7z3bcR2nZnJ",
+  "notes": "Trail stats are approximate and route shapes illustrative. Run a trademark search on the name before buying a domain."
+}

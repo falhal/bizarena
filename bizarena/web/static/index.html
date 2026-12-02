@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizArena</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e3e3e0;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  --good: #0a7a1e; --critical: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    --good: #3cbf55; --critical: #ef6b6b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 20px 24px 40px; }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--text-secondary); }
+select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.full { grid-column: 1 / -1; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-secondary); }
+.pos { color: var(--good); } .neg { color: var(--critical); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); }
+#chart { position: relative; }
+#chart svg { width: 100%; height: 300px; display: block; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+.log { max-height: 420px; overflow: auto; font-size: 13px; }
+.log div { padding: 5px 0; border-bottom: 1px solid var(--border); }
+.log .k { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin-right: 6px; }
+.reason { font-size: 13px; margin: 6px 0 12px; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>BizArena</h1>
+    <select id="runSel" aria-label="Run"></select>
+    <span id="status" class="muted"></span>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Leaderboard</h2>
+      <table id="board"></table>
+    </section>
+    <section class="card">
+      <h2>Net worth over time</h2>
+      <div class="legend" id="legend"></div>
+      <div id="chart"><svg id="svg" role="img" aria-label="Net worth per founder by month"></svg><div class="tooltip" id="tip"></div></div>
+      <details><summary>Show as table</summary><table id="nwTable"></table></details>
+    </section>
+    <section class="card full">
+      <h2>Founders &amp; businesses</h2>
+      <div id="founders"></div>
+    </section>
+    <section class="card full">
+      <h2>Market log</h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (v) => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let current = null, lastState = null;
+const color = (i) => `var(--series-${(i % 8) + 1})`;
+
+async function loadRuns() {
+  const runs = await (await fetch("/api/runs")).json();
+  const sel = $("runSel");
+  const prev = sel.value;
+  sel.innerHTML = runs.map(r => `<option value="${esc(r.run_id)}">${esc(r.run_id)} (${r.round}/${r.total_rounds}, ${r.status})</option>`).join("");
+  if (!runs.length) { $("status").textContent = "No runs yet — start one with `bizarena run`."; return; }
+  sel.value = runs.some(r => r.run_id === prev) ? prev : runs[0].run_id;
+  current = sel.value;
+}
+$("runSel").onchange = (e) => { current = e.target.value; refresh(); };
+
+async function refresh() {
+  await loadRuns();
+  if (!current) return;
+  const r = await fetch(`/api/runs/${encodeURIComponent(current)}`);
+  if (!r.ok) return;
+  const s = await r.json();
+  lastState = s;
+  render(s);
+}
+
+function render(s) {
+  const idx = Object.fromEntries(s.agents.map((a, i) => [a.id, i]));
+  $("status").textContent = `Month ${s.round} / ${s.total_rounds} · ${s.status}` +
+    (s.usage && s.usage.cost_usd ? ` · API calls ${s.usage.calls}, est. $${s.usage.cost_usd.toFixed(2)}` : "");
+  // leaderboard
+  $("board").innerHTML = `<tr><th>#</th><th>Founder</th><th class="num">Net worth</th><th class="num">Cash</th><th class="num">Biz</th><th class="num">Monthly rev</th></tr>` +
+    s.leaderboard.map((r, i) => `<tr><td>${i + 1}</td><td><span class="swatch" style="background:${color(idx[r.id])}"></span>${esc(r.name)} ${r.eliminated ? '<span class="tag">out</span>' : ""}</td>
+      <td class="num"><b>${money(r.net_worth)}</b></td><td class="num">${money(r.cash)}</td><td class="num">${r.businesses}</td><td class="num">${money(r.mrr)}</td></tr>`).join("");
+  drawChart(s, idx);
+  // founders
+  $("founders").innerHTML = s.agents.map(a => {
+    const biz = s.businesses.filter(b => b.owner === a.id).sort((x, y) => (x.status === "alive" ? 0 : 1) - (y.status === "alive" ? 0 : 1) || y.total_profit - x.total_profit);
+    const rows = biz.map(b => {
+      const l = b.history.length ? b.history[b.history.length - 1] : null;
+      return `<tr><td><b>${esc(b.name)}</b> <span class="tag">${esc(b.niche)}</span> ${b.status !== "alive" ? `<span class="tag">${b.status}</span>` : ""}<div class="muted" style="font-size:12px">${esc(b.pitch)}</div></td>
+        <td class="num">$${b.price}</td><td class="num">${l ? Math.round(l.customers).toLocaleString() : "–"}</td>
+        <td class="num">${l ? money(l.revenue) : "–"}</td><td class="num ${l && l.profit >= 0 ? "pos" : "neg"}">${l ? money(l.profit) : "–"}</td>
+        <td class="num">${money(b.marketing_budget)}</td><td class="num">${b.quality.toFixed(2)}</td><td class="num ${b.total_profit >= 0 ? "pos" : "neg"}">${money(b.total_profit)}</td></tr>`;
+    }).join("");
+    return `<div style="margin-bottom:18px"><h2><span class="swatch" style="background:${color(idx[a.id])}"></span>${esc(a.name)} — ${money(a.cash)} cash</h2>
+      <div class="reason muted">${esc(a.last_reasoning || "")}</div>
+      ${biz.length ? `<table><tr><th>Business</th><th class="num">Price/mo</th><th class="num">Customers</th><th class="num">Revenue (last mo)</th><th class="num">Profit (last mo)</th><th class="num">Mkt budget</th><th class="num">Quality</th><th class="num">Lifetime profit</th></tr>${rows}</table>` : '<div class="muted">No businesses yet.</div>'}</div>`;
+  }).join("");
+  // log
+  $("log").innerHTML = s.log.slice().reverse().filter(e => e.kind !== "ideas").map(e =>
+    `<div><span class="k">M${e.round} · ${esc(e.agent)} · ${esc(e.kind)}</span>${esc(e.text)}</div>`).join("");
+}
+
+function drawChart(s, idx) {
+  const svg = $("svg"), W = svg.clientWidth || 600, H = 300, m = { l: 64, r: 92, t: 12, b: 28 };
+  const series = s.agents.map(a => ({ id: a.id, name: a.name, i: idx[a.id], vals: a.net_worth_history }));
+  const n = Math.max(2, ...series.map(x => x.vals.length));
+  const all = series.flatMap(x => x.vals);
+  let lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  const pad = (hi - lo) * 0.08; hi += pad; lo = lo < 0 ? lo - pad : 0;
+  const x = (i) => m.l + (i / (n - 1)) * (W - m.l - m.r);
+  const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const ticks = 5, step = (hi - lo) / ticks;
+  let g = "";
+  for (let k = 0; k <= ticks; k++) {
+    const v = lo + k * step;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>
+      <text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${money(v)}</text>`;
+  }
+  const xEvery = Math.ceil(n / 12);
+  for (let i = 0; i < n; i += xEvery) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${i === 0 ? "Start" : "M" + i}</text>`;
+  if (lo < 0) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--text-secondary)" stroke-width="1"/>`;
+  // direct end labels, nudged apart to avoid collisions
+  const ends = series.filter(sr => sr.vals.length).map(sr => ({ sr, yy: y(sr.vals[sr.vals.length - 1]) })).sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 14) ends[k].yy = ends[k - 1].yy + 14;
+  for (const sr of series) {
+    if (!sr.vals.length) continue;
+    const d = sr.vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    g += `<path d="${d}" fill="none" stroke="${color(sr.i)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const li = sr.vals.length - 1;
+    g += `<circle cx="${x(li)}" cy="${y(sr.vals[li])}" r="4" fill="${color(sr.i)}" stroke="var(--surface-1)" stroke-width="2"/>`;
+  }
+  for (const e of ends) g += `<text x="${W - m.r + 8}" y="${e.yy + 4}" font-size="11" fill="var(--text-primary)">${esc(e.sr.name.split(" ")[0])}</text>`;
+  g += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  $("legend").innerHTML = series.map(sr => `<span><span class="swatch" style="background:${color(sr.i)}"></span>${esc(sr.name)}</span>`).join("");
+  $("nwTable").innerHTML = `<tr><th>Month</th>${series.map(sr => `<th class="num">${esc(sr.name.split(" ")[0])}</th>`).join("")}</tr>` +
+    Array.from({ length: n }, (_, i) => `<tr><td>${i === 0 ? "Start" : "M" + i}</td>${series.map(sr => `<td class="num">${sr.vals[i] != null ? money(sr.vals[i]) : "–"}</td>`).join("")}</tr>`).join("");
+  const tip = $("tip"), xh = $("xh"), hit = $("hit");
+  hit.onmousemove = (ev) => {
+    const rect = svg.getBoundingClientRect(), px = (ev.clientX - rect.left) * (W / rect.width);
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1))));
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    const rows = series.filter(sr => sr.vals[i] != null).sort((a, b) => b.vals[i] - a.vals[i])
+      .map(sr => `<div><span class="swatch" style="background:${color(sr.i)}"></span>${esc(sr.name)}: <b>${money(sr.vals[i])}</b></div>`).join("");
+    tip.innerHTML = `<div class="muted">${i === 0 ? "Start" : "Month " + i}</div>${rows}`;
+    tip.style.display = "block";
+    const left = x(i) * (rect.width / W);
+    tip.style.left = (left > rect.width / 2 ? left - tip.offsetWidth - 12 : left + 12) + "px";
+    tip.style.top = "10px";
+  };
+  hit.onmouseleave = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); };
+}
+
+window.addEventListener("resize", () => lastState && render(lastState));
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

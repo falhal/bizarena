@@ -1,0 +1,30 @@
+[project]
+name = "bizarena"
+version = "0.1.0"
+description = "AI founder agents compete to build the most profitable businesses in a simulated market"
+requires-python = ">=3.10"
+dependencies = [
+  "anthropic>=2.16",
+  "pydantic>=2.7",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "typer>=0.12",
+  "pyyaml>=6",
+  "rich>=13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+bizarena = "bizarena.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["bizarena*"]
+
+[tool.setuptools.package-data]
+"bizarena.web" = ["static/*"]

@@ -13,17 +13,24 @@ launch them into a **simulated market**, and compete to end with the highest net
 - An agent that goes bankrupt (or runs out of runway with nothing running) is eliminated.
   Net worth = cash + 2× annualized trailing profit of profitable businesses.
 
-## BizArena HQ (office game)
-`bizarena/web/static/office.html` is a gamified view of the agents. The four founders walk
-between their desks, the whiteboard, the coffee machine and the planning table, then come to
-**your desk** to pitch an idea with a full launch plan, budget, time to first revenue, risks,
-what it needs to go live, and a judge's score. You **greenlight** it (the agent scores points and
-the idea joins the "ready to launch" shortlist), send it back for **rework**, or **pass**.
-Keyboard: G / R / P.
+## BizArena Command Deck (game view)
+`bizarena/web/static/office.html` is a gamified view of the agents, set in a futuristic
+mission-control room.
 
-It currently replays realistic sample ideas written for the demo. Open the file directly in a
-browser, or run `bizarena serve` and visit `/office`. Wiring it to live Claude agents is the
-next step.
+- **Mission brief.** You set the max launch budget, your effort (hours/week), ambition (side
+  income → venture-scale), risk appetite (safe bet → moonshot) and how soon revenue must arrive,
+  then **Transmit**. Founders only pursue ideas that fit; if nothing fits, they say which
+  constraint blocks them. "Brief fit" is one of the five judge criteria (score out of 50).
+- **The deck.** The four founders move between their intel desks, the holo table, the sim bay
+  and the strategy console, then queue at the pitch dais in front of your command chair.
+- **Cinematic pitches.** Each pitch is an 8-slide animated deck: hook, customer & pain, market
+  rings, a 12-month revenue/profit projection with break-even, roadmap, budget vs your brief,
+  risks → mitigations, and the verdict. Use ←/→ and *Skip to verdict*, then **Greenlight (G)**,
+  **Rework (R)** or **Pass (P)**. Greenlit plans go to the launch queue.
+
+It currently uses 24 sample ideas and a simple sample revenue model, both labelled in the UI.
+Open the file in a browser, or run `bizarena serve` and visit `/office`. Wiring it to live Claude
+agents is the next step.
 
 ## Setup
 ```bash

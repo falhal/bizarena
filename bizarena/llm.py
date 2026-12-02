@@ -125,9 +125,14 @@ class ClaudeLLM:
         self.anthropic = anthropic
         self.client = anthropic.Anthropic()
         self.model = model
-        self.effort = {"decide": effort, "judge": judge_effort, "page": page_effort}
+        self.effort = {"decide": effort, "judge": judge_effort, "page": page_effort,
+                       "pitch": effort, "pitch_judge": judge_effort}
         self.usage = Usage()
         self.ledger = ledger
+        self._tl = threading.local()  # per-thread cost, so concurrent requests can be priced separately
+
+    def thread_cost(self) -> float:
+        return getattr(self._tl, "cost", 0.0)
 
     def parse(self, kind: str, system: str, user: str, schema: type[T],
               ctx: dict | None = None, research: bool = False) -> T:
@@ -156,6 +161,7 @@ class ClaudeLLM:
                         self.ledger.check()  # hard stop before spending past the monthly cap
                     resp = self.client.beta.messages.parse(**kwargs)
                     cost = self.usage.add(self.model, resp.usage)
+                    self._tl.cost = self.thread_cost() + cost
                     if self.ledger:
                         self.ledger.add(cost)
                     if resp.stop_reason == "pause_turn":
@@ -210,6 +216,9 @@ class MockLLM:
         self.seed = seed
         self.usage = Usage()
 
+    def thread_cost(self) -> float:
+        return 0.0
+
     def parse(self, kind: str, system: str, user: str, schema: type[T],
               ctx: dict | None = None, research: bool = False) -> T:
         self.usage.calls += 1
@@ -218,6 +227,14 @@ class MockLLM:
             return self._decide(ctx)  # type: ignore[return-value]
         if schema is MarketVerdict:
             return self._judge(ctx)  # type: ignore[return-value]
+        if kind == "pitch":
+            from .hq import mock_plan
+
+            return mock_plan(ctx)  # type: ignore[return-value]
+        if kind == "pitch_judge":
+            from .hq import mock_scores
+
+            return mock_scores(ctx)  # type: ignore[return-value]
         if kind == "page":
             from .landing import mock_copy
 

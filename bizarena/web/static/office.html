@@ -22,6 +22,8 @@ h1,h2,h3,.num{font-family:"Chakra Petch","IBM Plex Sans",sans-serif;line-height:
 .top h1{font-size:30px;font-weight:700;letter-spacing:.01em}.top h1 span{color:var(--holo)}
 .top .sub{flex:1 1 280px;color:var(--muted);font-size:14px}
 .ctl{display:flex;gap:8px;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:2px;font:600 14px "Chakra Petch";border:1px solid var(--go);color:var(--go);border-radius:999px;padding:8px 14px;white-space:nowrap}.live.out{border-color:var(--rw);color:var(--rw)}.live .m{color:var(--muted);margin-left:6px}
+.live[hidden]{display:none}
 button{font:600 15px "Chakra Petch",sans-serif;color:var(--ink);background:var(--deck2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
 button:hover{border-color:var(--holo)}button:focus-visible,input:focus-visible{outline:2px solid var(--holo);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
@@ -120,6 +122,7 @@ input[type=range]{width:100%;height:44px;background:transparent;accent-color:var
 <header class="top">
   <h1>BizArena <span>Command Deck</span></h1>
   <div class="sub">Set a mission brief. Four AI founders research, model and plan ideas that fit it, then pitch you on the dais. Sample run: every idea, estimate and score is example content.</div>
+  <div class="live" id="live" hidden></div>
   <div class="ctl"><button id="pause" aria-pressed="false">Pause</button><button id="speed">Speed 1x</button><button id="reset">Restart</button></div>
 </header>
 <main class="grid">
@@ -242,9 +245,12 @@ const money=v=>{const a=Math.abs(v),s=v<0?'-$':'$';return a>=1e6?s+(a/1e6).toFix
 const fmtT=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const budgetFrom=x=>{const v=500*Math.pow(200,x/1000);const m=Math.pow(10,Math.floor(Math.log10(v)));return Math.round(v/m*2)/2*m};
 const sliderFrom=v=>Math.round(1000*Math.log(v/500)/Math.log(200));
-let S,A,draft,speed=1,paused=false;
+let S,A,draft,speed=1,paused=false,LIVE=null,GEN=0;const LV={};
+const ideaOf=a=>{const n=S.cur[a.id];return n==null?null:typeof n==='string'?LV[n]:IDEAS[a.id][n]};
+const ckey=a=>{const n=S.cur[a.id];return typeof n==='string'?'L:'+n:key(a.id,n)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const total=()=>Object.values(IDEAS).reduce((n,l)=>n+l.length,0);
-function fresh(){return{clock:0,brief:{budget:10000,effort:20,amb:1,risk:1,dl:2},points:{saas:0,ecom:0,creator:0,contrarian:0},done:[],cur:{},rework:{},boost:{},queue:[],log:[]}}
+function fresh(){return{clock:0,brief:{budget:10000,effort:20,amb:1,risk:1,dl:2},points:{saas:0,ecom:0,creator:0,contrarian:0},done:[],cur:{},rework:{},boost:{},queue:[],log:[],pitched:[]}}
 const key=(id,i)=>id+':'+i;
 function violations(i,b){const v=[];if(i.b>b.budget)v.push(['budget too tight',`needs ${money(i.b)}`]);if(i.h>b.effort)v.push(['needs more of your time',`${i.h} h/week`]);if(i.m>DL[b.dl][0])v.push(['revenue takes too long',`${i.m} months`]);return v}
 function fit(i,b){let f=10-2.2*Math.abs(i.amb-b.amb)-1.6*Math.abs(i.risk-b.risk)+Math.min(1,(b.budget-i.b)/b.budget)+Math.min(1,(DL[b.dl][0]-i.m)/6);return Math.max(1,Math.min(10,Math.round(f)))}
@@ -252,7 +258,7 @@ function pick(id,b){const L=IDEAS[id];let best=null,bf=-1,near=null;
   L.forEach((i,n)=>{if(S.done.includes(key(id,n)))return;const v=violations(i,b);if(!v.length){const f=fit(i,b);if(f>bf){bf=f;best=n}}else if(!near||v.length<near.v.length||(v.length===near.v.length&&i.b<near.i.b))near={i,v}});
   if(best!==null)return{n:best};if(!near)return{none:'Every idea already pitched'};return{none:`Nothing fits: ${near.v[0][0]}`,why:`${near.i.n} ${near.v[0][1]}`}}
 const matches=b=>AGENTS.reduce((n,a)=>n+IDEAS[a.id].filter((i,k)=>!S.done.includes(key(a.id,k))&&!violations(i,b).length).length,0);
-function scoreOf(a){const n=S.cur[a.id],i=IDEAS[a.id][n],bo=S.boost[key(a.id,n)]||{},s={market:i.s[0],feasible:i.s[1],cost:i.s[2],speed:i.s[3],fit:fit(i,S.brief)};for(const k of KEYS)s[k]=Math.min(10,s[k]+(bo[k]||0));return s}
+function scoreOf(a){const i=ideaOf(a),bo=S.boost[ckey(a)]||{},s={market:i.s[0],feasible:i.s[1],cost:i.s[2],speed:i.s[3],fit:fit(i,S.brief)};for(const k of KEYS)s[k]=Math.min(10,s[k]+(bo[k]||0));return s}
 const sum=s=>KEYS.reduce((n,k)=>n+s[k],0);
 function proj(i){let c=0,prev=0;const out=[];for(let m=1;m<=12;m++){if(m<i.m){out.push({m,rev:0,profit:-i.b*.04});continue}c=m===i.m?i.c0:c*(1+i.g-Math.min(i.ch,.95))+i.c0*.3;const nw=Math.max(0,c-prev*(1-Math.min(i.ch,.95)));prev=c;const rev=c*i.p;out.push({m,rev,profit:rev*i.gm-nw*i.cac-i.b*.04})}return out}
 function addLog(id,text){S.log.push({t:S.clock,id,text});renderLower()}
@@ -289,22 +295,52 @@ function figure(a){return `<g class="trail"><path fill="none" stroke="var(--${a.
 function tag(a,text){a.say=text;const g=a.el.querySelector('.tag'),t=g.querySelector('text'),r=g.querySelector('rect');if(!text){g.setAttribute('visibility','hidden');return}
   t.textContent=text;const w=Math.min(300,(t.getComputedTextLength()||text.length*6.6)+20);a.tw=w;r.setAttribute('x',-w/2);r.setAttribute('width',w);g.setAttribute('visibility','visible');renderCrew()}
 function walk(a,[x,y],cb,status){a.tx=x;a.ty=y;a.mode='walk';a.cb=cb;a.status=status;tag(a,'');renderCrew();if(reduce){a.x=x;a.y=y}}
-function steps(a){const k=AGENTS.indexOf(a.def),n=S.cur[a.id];
-  if(n===undefined||n===null)return[{at:SPOT.desk[k],say:a.none||'Standing by',t:1e9}];
-  const i=IDEAS[a.id][n];
-  if(S.rework[key(a.id,n)])return[{at:SPOT.strat[k],say:`Reworking ${i.n}: ${S.rework[key(a.id,n)].toLowerCase()}`,t:6},{boss:1}];
+function steps(a){const k=AGENTS.indexOf(a.def),i=ideaOf(a);
+  if(LIVE&&a.pend&&!i)return a.reworking?[{at:SPOT.strat[k],say:`Reworking ${a.reworking}`,t:6},{wait:1},{boss:1}]:[{at:SPOT.desk[k],say:'Scanning intel for your brief',t:5},{at:SPOT.holo[k],say:'Modelling a new idea',t:5,holo:'live'},{at:SPOT.sim[k],say:'Stress-testing the numbers',t:4},{at:SPOT.strat[k],say:'Writing the launch plan',t:5},{wait:1},{boss:1}];
+  if(!i)return[{at:SPOT.desk[k],say:a.none||'Standing by',t:1e9}];
+  if(S.rework[ckey(a)])return[{at:SPOT.strat[k],say:`Reworking ${i.n}: ${S.rework[ckey(a)].toLowerCase()}`,t:6},{boss:1}];
   return[{at:SPOT.desk[k],say:`Intel: ${i.cust.split(' ').slice(0,3).join(' ')}…`,t:5},{at:SPOT.holo[k],say:`Modelling ${i.n}`,t:5,holo:i},{at:SPOT.sim[k],say:'Stress-testing the numbers',t:4},{at:SPOT.strat[k],say:'Writing the launch plan',t:5},{boss:1}]}
-function start(a,si=0){if(S.cur[a.id]==null){const p=pick(a.id,S.brief);if(p.n!==undefined){S.cur[a.id]=p.n;a.none=null}else{a.none=p.none;if(a.lastNone!==p.none){addLog(a.id,`${a.def.name}: ${p.none}${p.why?` (closest: ${p.why})`:''}`);a.lastNone=p.none}}}
+function start(a,si=0){if(LIVE){if(LIVE.out){if(S.cur[a.id]==null)a.none='Monthly API budget reached'}else if(S.cur[a.id]==null&&!a.pend)liveFetch(a)}
+  else if(S.cur[a.id]==null){const p=pick(a.id,S.brief);if(p.n!==undefined){S.cur[a.id]=p.n;a.none=null}else{a.none=p.none;if(a.lastNone!==p.none){addLog(a.id,`${a.def.name}: ${p.none}${p.why?` (closest: ${p.why})`:''}`);a.lastNone=p.none}}}
   a.steps=steps(a);a.si=si;run(a)}
 function run(a){const s=a.steps[a.si];if(s.boss){requestPitch(a);return}
-  walk(a,s.at,()=>{a.mode='work';a.t=s.t;a.t0=s.t;tag(a,s.say);if(s.holo){holo(s.holo,a)}},'On the move')}
-function holo(i,a){document.getElementById('holoTxt').textContent=i.n;const sub=document.getElementById('holoSub');sub.textContent=`${a.def.name} · ${i.price} · first revenue ~${i.m} mo`}
-function requestPitch(a){if(!S.pitch){S.pitch=a.id;walk(a,SPOT.pitch,()=>{a.mode='pitch';tag(a,'Ready to pitch');addLog(a.id,`${a.def.name} is on the dais with ${IDEAS[a.id][S.cur[a.id]].n}`);openDeck(true)},'Heading to the dais');dock();return}
+  if(s.wait){if(ideaOf(a)){a.si++;run(a)}else{a.mode='work';a.t=1e9;a.t0=1e9;a.waiting=true;tag(a,'Finalising plan with Claude…')}return}
+  walk(a,s.at,()=>{a.mode='work';a.t=s.t;a.t0=s.t;tag(a,s.say);a.atHolo=!!s.holo;if(s.holo){const i=s.holo==='live'?ideaOf(a):s.holo;if(i)holo(i,a);else{document.getElementById('holoTxt').textContent='Modelling…';document.getElementById('holoSub').textContent=`${a.def.name} · Claude is drafting an idea`}}},'On the move')}
+function idle(a){a.waiting=false;a.after=null;a.atHolo=false;a.steps=steps(a);a.si=0;run(a)}
+function setBudget(b){if(!LIVE)return;LIVE.budget=b;if(b.remaining<0.15)LIVE.out=true;const el=document.getElementById('live');el.hidden=false;el.classList.toggle('out',!!LIVE.out);
+  el.innerHTML=`<span class="dot" style="--c:currentColor"></span>${LIVE.out?'LIVE · budget reached':'LIVE · Claude'}<span class="m">$${b.spent.toFixed(2)} of $${b.cap.toFixed(0)} this month</span>`}
+async function liveFetch(a,rework){const t=++GEN;a.pend=t;a.reworking=rework?rework.name:null;
+  const body=()=>({agent_id:a.id,brief:{budget:S.brief.budget,effort:S.brief.effort,amb:S.brief.amb,risk:S.brief.risk,dl:DL[S.brief.dl][0]},exclude:S.pitched.slice(-30),rework:rework?{pitch_id:rework.id,weakest:rework.weakest}:null});
+  let fails=0;
+  for(let tries=0;tries<8;tries++){let j;
+    try{const r=await fetch('/api/hq/pitch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body())});j=await r.json()}catch(e){j={error:{code:'llm',message:'Network error'}}}
+    if(a.pend!==t)return;
+    if(j.budget)setBudget(j.budget);
+    if(j.pitch){const p=j.pitch;if(violations(p,S.brief).length)continue;
+      if(rework)p.revised=rework.weakest;LV[p.id]=p;S.cur[a.id]=p.id;S.pitched.push(p.n);a.pend=0;a.reworking=null;
+      addLog(a.id,`${a.def.name} drafted ${p.n} with Claude ($${(p.cost_usd||0).toFixed(3)})`);
+      if(a.atHolo)holo(p,a);if(a.waiting){a.waiting=false;a.t=0.3;a.t0=0.3}renderCrew();return}
+    const c=j.error.code;
+    if(c==='busy'){await sleep(4000);continue}
+    a.pend=0;a.reworking=null;
+    if(c==='budget'){LIVE.out=true;setBudget(j.budget||LIVE.budget);a.none='Monthly API budget reached';addLog(a.id,`${a.def.name}: monthly API budget reached, standing by`);idle(a);return}
+    if(c==='nofit'){a.none=j.error.message;addLog(a.id,`${a.def.name}: ${j.error.message}`);idle(a);return}
+    if(++fails<2){a.pend=t;await sleep(3000);if(a.pend!==t)return;continue}
+    const p=pick(a.id,S.brief);addLog(a.id,`${a.def.name}: Claude call failed, using a sample idea`);
+    if(p.n!==undefined){S.cur[a.id]=p.n;if(a.waiting){a.waiting=false;a.t=.3;a.t0=.3}}else{a.none=p.none;idle(a)}return}
+  a.pend=0;a.none='Could not get a pitch; transmit the brief to retry';idle(a)}
+function holo(i,a){if(!i)return;document.getElementById('holoTxt').textContent=i.n;const sub=document.getElementById('holoSub');sub.textContent=`${a.def.name} · ${i.price} · first revenue ~${i.m} mo`}
+function requestPitch(a){if(!S.pitch){S.pitch=a.id;walk(a,SPOT.pitch,()=>{a.mode='pitch';tag(a,'Ready to pitch');addLog(a.id,`${a.def.name} is on the dais with ${ideaOf(a).n}`);openDeck(true)},'Heading to the dais');dock();return}
   if(!S.q.includes(a.id))S.q.push(a.id);walk(a,SPOT.queue[Math.min(2,S.q.indexOf(a.id))],()=>{a.mode='wait';tag(a,'Waiting for the dais')},'Queuing to pitch')}
 function decide(kind){const a=A.find(x=>x.id===S.pitch);if(!a||a.mode!=='pitch')return;
-  const n=S.cur[a.id],i=IDEAS[a.id][n],k=key(a.id,n),sc=scoreOf(a),tot=sum(sc);
+  const i=ideaOf(a),k=ckey(a),sc=scoreOf(a),tot=sum(sc);
+  if(i.live)fetch('/api/hq/decision',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pitch_id:i.id,decision:kind,points:tot})}).catch(()=>{});
   if(kind==='go'){S.points[a.id]+=tot;S.queue.push({id:a.id,n:i.n,line:i.line,score:tot,b:i.b,h:i.h,m:i.m,price:i.price});S.done.push(k);S.cur[a.id]=null;addLog(a.id,`Greenlit ${i.n}: +${tot} points`);tag(a,'Greenlit. Prepping launch')}
   if(kind==='no'){S.done.push(k);S.cur[a.id]=null;addLog(a.id,`Passed on ${i.n}`);tag(a,'Understood. Next idea')}
+  if(kind==='rw'&&i.live){const weak=KEYS.filter(x=>x!=='fit').reduce((m,x)=>sc[x]<sc[m]?x:m,'market');S.cur[a.id]=null;addLog(a.id,`Sent ${i.n} back to improve ${LABEL[weak].toLowerCase()}`);tag(a,'Back to the strategy console');
+    S.pitch=null;closeDeck();a.mode='work';a.t=1.6;a.t0=1.6;a.after=()=>{liveFetch(a,{id:i.id,name:i.n,weakest:LABEL[weak]});start(a)};
+    if(S.q.length){const nid=S.q.shift(),nx=A.find(x=>x.id===nid);S.q.forEach((id,j)=>{const q=A.find(x=>x.id===id);walk(q,SPOT.queue[Math.min(2,j)],()=>{q.mode='wait';tag(q,'Waiting for the dais')},'Queuing to pitch')});requestPitch(nx)}
+    dock();renderLower();renderBrief();return}
   if(kind==='rw'){const weak=KEYS.filter(x=>x!=='fit').reduce((m,x)=>sc[x]<sc[m]?x:m,'market');S.rework[k]=LABEL[weak];const bo=S.boost[k]=S.boost[k]||{};bo[weak]=(bo[weak]||0)+1;addLog(a.id,`Sent ${i.n} back to improve ${LABEL[weak].toLowerCase()}`);tag(a,'Back to the strategy console')}
   S.pitch=null;closeDeck();a.mode='work';a.t=1.6;a.t0=1.6;a.after=()=>start(a);
   if(S.q.length){const nid=S.q.shift(),nx=A.find(x=>x.id===nid);S.q.forEach((id,j)=>{const q=A.find(x=>x.id===id);walk(q,SPOT.queue[Math.min(2,j)],()=>{q.mode='wait';tag(q,'Waiting for the dais')},'Queuing to pitch')});requestPitch(nx)}
@@ -324,11 +360,12 @@ function segs(id,list,cur,on){document.getElementById(id).innerHTML=list.map((l,
 function renderBrief(){const d=draft;document.getElementById('budgetV').textContent=money(d.budget);document.getElementById('effortV').textContent=d.effort+' h/week';
   document.getElementById('ambV').textContent=AMB[d.amb];document.getElementById('riskV').textContent=RISK[d.risk];document.getElementById('dlV').textContent=DL[d.dl][1];
   segs('amb',AMB,d.amb,k=>{d.amb=k;renderBrief()});segs('risk',RISK,d.risk,k=>{d.risk=k;renderBrief()});segs('dl',DL,d.dl,k=>{d.dl=k;renderBrief()});
-  document.getElementById('matchN').textContent=matches(d);document.getElementById('matchT').textContent=total()-S.done.length;
+  if(LIVE){const m=document.querySelector('.match span');if(!m.dataset.live){m.dataset.live=1;m.textContent='Claude founders write fresh ideas for this brief'}}
+  else{document.getElementById('matchN').textContent=matches(d);document.getElementById('matchT').textContent=total()-S.done.length}
   document.getElementById('send').classList.toggle('dirty',JSON.stringify(d)!==JSON.stringify(S.brief))}
-function renderCrew(){if(!A)return;document.getElementById('crew').innerHTML=A.map(a=>{const n=S.cur[a.id],i=n!=null?IDEAS[a.id][n]:null;return `<div class="mate" style="--c:var(--${a.id})"><span class="rim"></span><div><b>${a.def.name}</b> <small style="display:inline">${a.def.role}</small><small>${esc(a.mode==='walk'?a.status:(a.say||a.status||''))}${i?` · ${esc(i.n)}`:''}</small></div><span class="pts">${S.points[a.id]}</span></div>`}).join('')}
-function dock(){const a=A.find(x=>x.id===S.pitch),d=document.getElementById('dock');if(!a||S.cur[a.id]==null){d.classList.remove('on');return}
-  const i=IDEAS[a.id][S.cur[a.id]];d.style.setProperty('--c',`var(--${a.id})`);d.classList.add('on');
+function renderCrew(){if(!A)return;document.getElementById('crew').innerHTML=A.map(a=>{const i=ideaOf(a);return `<div class="mate" style="--c:var(--${a.id})"><span class="rim"></span><div><b>${a.def.name}</b> <small style="display:inline">${a.def.role}</small><small>${esc(a.mode==='walk'?a.status:(a.say||a.status||''))}${i?` · ${esc(i.n)}`:''}</small></div><span class="pts">${S.points[a.id]}</span></div>`}).join('')}
+function dock(){const a=A.find(x=>x.id===S.pitch),d=document.getElementById('dock');if(!a||!ideaOf(a)){d.classList.remove('on');return}
+  const i=ideaOf(a);d.style.setProperty('--c',`var(--${a.id})`);d.classList.add('on');
   document.getElementById('dockText').innerHTML=a.mode==='pitch'?`<b>${a.def.name}</b> is on the dais with <b>${esc(i.n)}</b>. ${esc(i.line)}`:`<b>${a.def.name}</b> is heading to the dais with a pitch.`;document.getElementById('watch').disabled=a.mode!=='pitch'}
 function renderLower(){
   document.getElementById('queue').innerHTML=S.queue.length?S.queue.map(q=>`<div class="card" style="--c:var(--${q.id})"><h3>${esc(q.n)}</h3><p>${esc(q.line)}</p><div class="k"><span>${q.score}/50</span><span>${money(q.b)}</span><span>${q.h} h/wk</span><span>~${q.m} mo to revenue</span></div></div>`).join(''):'<p class="note" style="margin:0">Nothing greenlit yet. Watch a pitch on the dais and press Greenlight.</p>';
@@ -339,18 +376,18 @@ function renderLower(){
 /* ---------- pitch deck ---------- */
 let D={on:false,k:0,t:0,play:true,hover:false,n:8},ros=[];
 function openDeck(auto){const a=A.find(x=>x.id===S.pitch);if(!a||a.mode!=='pitch')return;if(auto&&D.held)return;
-  const i=IDEAS[a.id][S.cur[a.id]],sc=scoreOf(a),tot=sum(sc),k=key(a.id,S.cur[a.id]),th=document.getElementById('theatre');
+  const i=ideaOf(a),sc=scoreOf(a),tot=sum(sc),k=ckey(a),rev=S.rework[k]||i.revised,th=document.getElementById('theatre');
   th.style.setProperty('--c',`var(--${a.id})`);th.classList.add('on');D.on=true;D.k=0;D.t=0;D.play=!reduce;document.getElementById('playp').textContent=D.play?'Pause slides':'Play slides';
   document.getElementById('thWho').innerHTML=`<b>${a.def.name}</b> · ${a.def.role} pitching <b style="color:var(--ink)">${esc(i.n)}</b>`;
   const P=proj(i),m12=P[11].rev,be=P.findIndex(p=>p.profit>0),pay=(i.cac/(i.p*i.gm)),b=S.brief,cap=Math.max(b.budget,i.b);
   const sl=[
-   `<div class="kick">${S.rework[k]?`<span class="revised">Revised pitch: improved ${esc(S.rework[k].toLowerCase())}</span>`:'The pitch'}</div><div class="two"><div><div class="big">${esc(i.n)}</div><p class="lede" style="margin-top:16px">${esc(i.line)}</p><div class="stat" style="margin-top:22px"><small>Why now</small><span style="font-size:18px">${esc(i.why)}</span></div></div><div class="spec"><div class="emb"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="var(--c)" stroke-opacity=".35" stroke-dasharray="3 7"/><circle class="spin" cx="100" cy="100" r="74" fill="none" stroke="var(--c)" stroke-width="3" stroke-dasharray="70 24 8 24"/><circle cx="100" cy="100" r="52" fill="var(--c)" fill-opacity=".12" stroke="var(--c)" stroke-opacity=".6"/><text x="100" y="98" text-anchor="middle" font-size="30" font-weight="700" fill="#e8f1ff">${tot}</text><text x="100" y="120" text-anchor="middle" font-size="12" fill="#8a97b8">judge / 50</text></svg></div><div class="stat"><small>The ask</small><span class="num">${money(i.b)} · ${i.h} h/wk</span></div><div class="stat"><small>First revenue</small><span class="num">~${i.m} month${i.m>1?'s':''}</span></div><div class="stat"><small>Month-12 revenue (model)</small><span class="num">${money(m12)}/mo</span></div></div></div>`,
+   `<div class="kick">${rev?`<span class="revised">Revised pitch: improved ${esc(rev.toLowerCase())}</span>`:i.live?'The pitch · written live by Claude':'The pitch'}</div><div class="two"><div><div class="big">${esc(i.n)}</div><p class="lede" style="margin-top:16px">${esc(i.line)}</p><div class="stat" style="margin-top:22px"><small>Why now</small><span style="font-size:18px">${esc(i.why)}</span></div></div><div class="spec"><div class="emb"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="var(--c)" stroke-opacity=".35" stroke-dasharray="3 7"/><circle class="spin" cx="100" cy="100" r="74" fill="none" stroke="var(--c)" stroke-width="3" stroke-dasharray="70 24 8 24"/><circle cx="100" cy="100" r="52" fill="var(--c)" fill-opacity=".12" stroke="var(--c)" stroke-opacity=".6"/><text x="100" y="98" text-anchor="middle" font-size="30" font-weight="700" fill="#e8f1ff">${tot}</text><text x="100" y="120" text-anchor="middle" font-size="12" fill="#8a97b8">judge / 50</text></svg></div><div class="stat"><small>The ask</small><span class="num">${money(i.b)} · ${i.h} h/wk</span></div><div class="stat"><small>First revenue</small><span class="num">~${i.m} month${i.m>1?'s':''}</span></div><div class="stat"><small>Month-12 revenue (model)</small><span class="num">${money(m12)}/mo</span></div></div></div>`,
    `<div class="kick">The customer &amp; the pain</div><div class="two"><div><h3>${esc(i.pain)}</h3><p class="lede" style="margin-top:14px">For ${esc(i.cust.charAt(0).toLowerCase()+i.cust.slice(1))}.</p></div><div><div class="stat"><small>The insight</small><span style="font-size:19px">${esc(i.insight)}</span></div><div class="stat"><small>Price</small><span class="num">${esc(i.price)}</span></div></div></div>`,
-   `<div class="kick">The market (sample estimates)</div><div class="two"><div class="fig" data-fig="rings"><svg></svg></div><div><div class="stat"><small>Total addressable</small><span class="num">${i.tam}</span></div><div class="stat"><small>Serviceable</small><span class="num">${i.sam}</span></div><div class="stat"><small>Year-3 obtainable</small><span class="num">${i.som}</span></div></div></div>`,
-   `<div class="kick">The money: 12-month projection (sample model)</div><div class="legend" style="margin:0"><span><span class="dot"></span>Monthly revenue</span><span><span class="dot" style="--c:#5fe3ff"></span>Monthly profit (dashed)</span><span><span class="dot" style="--c:#35e08a"></span>Break-even</span></div><div class="fig" data-fig="money" style="min-height:250px"><svg></svg></div><div class="econ"><div><small>Revenue in month 12</small><b>${money(m12)}</b></div><div><small>Break-even</small><b>${be>=0?'Month '+(be+1):'After year 1'}</b></div><div><small>Cost to win a customer</small><b>${money(i.cac)}</b></div><div><small>Payback</small><b>${pay<1?'< 1 mo':pay.toFixed(1)+' mo'}</b></div></div>`,
+   `<div class="kick">The market (${i.live?'Claude\'s rough estimates':'sample estimates'})</div><div class="two"><div class="fig" data-fig="rings"><svg></svg></div><div><div class="stat"><small>Total addressable</small><span class="num">${i.tam}</span></div><div class="stat"><small>Serviceable</small><span class="num">${i.sam}</span></div><div class="stat"><small>Year-3 obtainable</small><span class="num">${i.som}</span></div></div></div>`,
+   `<div class="kick">The money: 12-month projection (simple model from the pitch's numbers)</div><div class="legend" style="margin:0"><span><span class="dot"></span>Monthly revenue</span><span><span class="dot" style="--c:#5fe3ff"></span>Monthly profit (dashed)</span><span><span class="dot" style="--c:#35e08a"></span>Break-even</span></div><div class="fig" data-fig="money" style="min-height:250px"><svg></svg></div><div class="econ"><div><small>Revenue in month 12</small><b>${money(m12)}</b></div><div><small>Break-even</small><b>${be>=0?'Month '+(be+1):'After year 1'}</b></div><div><small>Cost to win a customer</small><b>${money(i.cac)}</b></div><div><small>Payback</small><b>${pay<1?'< 1 mo':pay.toFixed(1)+' mo'}</b></div></div>`,
    `<div class="kick">The roadmap</div><h3>From zero to first revenue in about ${i.m} month${i.m>1?'s':''}.</h3><div class="road">${i.plan.map((p,j)=>`<div style="transition-delay:${.25+j*.35}s"><b>${esc(p[0])}</b><p>${esc(p[1])}</p></div>`).join('')}</div>`,
    `<div class="kick">The budget vs your brief</div><h3>${money(i.b)} of your ${money(b.budget)} cap.</h3><div class="stack" id="stk">${i.split.map((f,j)=>`<i data-w="${(f*i.b/cap*100).toFixed(1)}" style="width:0;background:${['var(--c)','#5fe3ff','#8a97b8','#3a4a74'][j]}"></i>`).join('')}</div><div class="legend">${['Build','Marketing','Tools','Reserve'].map((l,j)=>`<span><b>${money(i.split[j]*i.b)}</b> ${l}</span>`).join('')}</div><div class="cmp">Time asked of you: <b style="color:var(--ink)">${i.h} h/week</b> of your ${b.effort}</div><div class="hrow"><span>Asked</span><div class="hbar"><i style="width:${Math.min(100,i.h/Math.max(b.effort,i.h)*100)}%"></i></div><b>${i.h} h</b></div><div class="hrow"><span>Your capacity</span><div class="hbar you"><i style="width:${b.effort/Math.max(b.effort,i.h)*100}%"></i></div><b>${b.effort} h</b></div>`,
-   `<div class="kick">What could go wrong</div><div class="risks">${i.risks.map(r=>`<div class="risk"><div class="r">${esc(r[0])}</div><span>→</span><div class="m">${esc(r[1])}</div></div>`).join('')}</div><p class="lede" style="font-size:17px">Needs to go live: ${['Stripe payments','a domain','an email/SMS sender'].slice(0,i.p>100?3:2).join(', ')}.</p>`,
+   `<div class="kick">What could go wrong</div><div class="risks">${i.risks.map(r=>`<div class="risk"><div class="r">${esc(r[0])}</div><span>→</span><div class="m">${esc(r[1])}</div></div>`).join('')}</div><p class="lede" style="font-size:17px">Needs to go live: ${esc((i.needs&&i.needs.length?i.needs:['Stripe payments','a domain','an email/SMS sender'].slice(0,i.p>100?3:2)).join(', '))}.</p>`,
    `<div class="kick">The verdict is yours</div><div class="two"><div>${KEYS.map(x=>`<div class="meter"><span>${LABEL[x]}</span><span class="bar"><i style="width:${sc[x]*10}%"></i></span><b>${sc[x]}/10</b></div>`).join('')}<p class="judge" style="margin-top:14px">${esc(i.judge)}</p></div><div><div class="total">${tot}<small> / 50</small></div><div class="ask" style="margin:12px 0 18px"><span>Ask <b>${money(i.b)}</b></span><span><b>${i.h}</b> h/week</span><span>Revenue in <b>~${i.m} mo</b></span><span>${esc(AMB[i.amb])} · ${esc(RISK[i.risk])}</span></div><div class="acts"><button class="go" data-d="go">Greenlight<small>G · +${tot} pts</small></button><button class="rw" data-d="rw">Rework<small>R</small></button><button class="no" data-d="no">Pass<small>P</small></button></div></div></div>`];
   D.n=sl.length;document.getElementById('frame').innerHTML=sl.map((h,j)=>`<section class="slide" data-j="${j}" aria-hidden="true">${h}</section>`).join('');
   document.getElementById('prog').innerHTML=sl.map(()=>'<i><span></span></i>').join('');D.i=i;show(0);document.getElementById('next').focus()}
@@ -389,7 +426,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input'))return;const k=e.key
 const bud=document.getElementById('budget'),eff=document.getElementById('effort');
 bud.oninput=()=>{draft.budget=budgetFrom(+bud.value);renderBrief()};eff.oninput=()=>{draft.effort=+eff.value;renderBrief()};
 document.getElementById('send').onclick=()=>{S.brief={...draft};addLog('saas',`Brief transmitted: ${money(S.brief.budget)}, ${S.brief.effort} h/week, ${AMB[S.brief.amb]}, ${RISK[S.brief.risk]}, revenue within ${DL[S.brief.dl][1]}`);
-  for(const a of A){if(S.pitch===a.id)continue;S.q=S.q.filter(x=>x!==a.id);const n=S.cur[a.id];if(n!=null&&!S.rework[key(a.id,n)])S.cur[a.id]=null;a.lastNone=null;a.after=null;tag(a,'New brief received');a.mode='work';a.t=1.2;a.t0=1.2;a.after=()=>start(a)}
+  for(const a of A){if(S.pitch===a.id)continue;S.q=S.q.filter(x=>x!==a.id);const n=S.cur[a.id];if(n!=null&&!S.rework[ckey(a)])S.cur[a.id]=null;a.pend=0;a.reworking=null;a.waiting=false;a.none=null;a.lastNone=null;a.after=null;tag(a,'New brief received');a.mode='work';a.t=1.2;a.t0=1.2;a.after=()=>start(a)}
   S.q.forEach((id,j)=>{const q=A.find(x=>x.id===id);walk(q,SPOT.queue[Math.min(2,j)],()=>{q.mode='wait';tag(q,'Waiting for the dais')},'Queuing to pitch')});renderBrief()};
 const pb=document.getElementById('pause');pb.onclick=()=>{paused=!paused;pb.setAttribute('aria-pressed',paused);pb.textContent=paused?'Resume':'Pause'};
 const sb=document.getElementById('speed');sb.onclick=()=>{speed=speed===1?2:speed===2?4:1;sb.textContent='Speed '+speed+'x'};
@@ -397,7 +434,9 @@ document.getElementById('reset').onclick=()=>{closeDeck();boot(null)};
 function boot(saved){S=Object.assign(fresh(),saved||{});S.pitch=null;S.q=[];draft={...S.brief};drawScene();
   A=AGENTS.map((d,k)=>{const el=document.createElementNS(NS,'g');el.innerHTML=figure(d);return{id:d.id,def:d,el,x:SPOT.desk[k][0],y:SPOT.desk[k][1],mode:'idle',trail:[]}});
   const g=document.getElementById('actors');A.forEach(a=>g.appendChild(a.el));bud.value=sliderFrom(S.brief.budget);eff.value=S.brief.effort;
-  if(!saved){A.forEach(a=>{const p=pick(a.id,S.brief);S.cur[a.id]=p.n});
+  if(LIVE){S.cur={};document.querySelector('.top .sub').textContent='Live: Claude founders research and plan ideas that fit your brief, then pitch you on the dais. Figures are AI estimates, not research. Spend is capped per month.';
+    setBudget(LIVE.budget);A.forEach((a,k)=>{a.mode='work';a.t=.4+k*2.2;a.t0=a.t;tag(a,'Coming online');a.after=()=>start(a)});S.log.push({t:0,id:'saas',text:'Live mode: Claude founders are on the deck'})}
+  else if(!saved){A.forEach(a=>{const p=pick(a.id,S.brief);S.cur[a.id]=p.n});
     const pose=[[SPOT.pitch,4],[SPOT.holo[1],1],[SPOT.sim[2],2],[SPOT.strat[3],3]];
     A.forEach((a,k)=>{a.x=pose[k][0][0];a.y=pose[k][0][1];a.steps=steps(a);a.si=pose[k][1];
       if(k===0){S.pitch=a.id;a.mode='pitch';tag(a,'Ready to pitch')}else{const s=a.steps[a.si];a.mode='work';a.t=s.t*(.35+k*.2);a.t0=s.t;tag(a,s.say);if(s.holo)holo(s.holo,a)}});
@@ -409,9 +448,10 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(!paused){tick(dt*speed);paint()}
   if(D.on&&D.play&&!D.hover&&D.k<D.n-1){D.t+=dt;const s=document.querySelectorAll('#prog span')[D.k];if(s)s.style.width=Math.min(100,D.t/6*100)+'%';if(D.t>=6)show(D.k+1)}
   requestAnimationFrame(frame)}
-const snap=()=>({clock:S.clock,brief:S.brief,points:S.points,done:S.done,cur:Object.fromEntries(Object.entries(S.cur).map(([k,v])=>[k,v==null?null:v])),rework:S.rework,boost:S.boost,queue:S.queue,log:S.log});
+const snap=()=>({clock:S.clock,brief:S.brief,points:S.points,done:S.done,pitched:S.pitched,cur:Object.fromEntries(Object.entries(S.cur).map(([k,v])=>[k,v==null?null:v])),rework:S.rework,boost:S.boost,queue:S.queue,log:S.log});
 window.claude?.hot?.snapshot?.(snap);
-const go=d=>{boot(d&&d.brief?d:null);requestAnimationFrame(frame)};
+async function probe(){if(location.protocol==='file:')return null;try{const c=new AbortController();const tm=setTimeout(()=>c.abort(),2500);const r=await fetch('/api/hq/status',{signal:c.signal});clearTimeout(tm);if(!r.ok)return null;const j=await r.json();return j.live?{budget:j.budget,out:j.budget.remaining<0.15}:null}catch(e){return null}}
+const go=async d=>{LIVE=await probe();boot(d&&d.brief?d:null);requestAnimationFrame(frame)};
 window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data??null);
 }
 </script>

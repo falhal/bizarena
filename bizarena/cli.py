@@ -5,34 +5,18 @@ import logging
 from pathlib import Path
 
 import typer
-import yaml
 from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
 from .arena import Arena, new_game
-from .llm import BudgetExceeded, ClaudeLLM, MockLLM, SpendLedger
+from .llm import BudgetExceeded
+from .settings import has_api_key, load_config, make_ledger, make_llm
 from .models import GameState
 from .store import RunStore, list_runs, load_state
 
 app = typer.Typer(add_completion=False, help="BizArena: AI founders compete to build the most profitable businesses.")
 console = Console()
-
-
-def load_config(path: str) -> dict:
-    return yaml.safe_load(Path(path).read_text())
-
-
-def make_llm(cfg: dict, mock: bool):
-    if mock:
-        return MockLLM(seed=cfg.get("seed", 0))
-    return ClaudeLLM(cfg["model"], cfg.get("effort", "medium"), cfg.get("judge_effort", "low"),
-                     cfg.get("page_effort", "medium"), ledger=make_ledger(cfg))
-
-
-def make_ledger(cfg: dict) -> SpendLedger:
-    return SpendLedger(Path(cfg.get("runs_dir", "runs")) / "spend-ledger.json",
-                       float(cfg.get("monthly_budget_usd", 10)))
 
 
 def print_round(s: GameState) -> None:
@@ -83,14 +67,25 @@ def run(
 
 
 @app.command()
-def serve(config: str = typer.Option("config.yaml"), host: str = "127.0.0.1", port: int = 8000) -> None:
-    """Serve the live web dashboard."""
+def serve(config: str = typer.Option("config.yaml"), host: str = "127.0.0.1", port: int = 8000,
+          mock_live: bool = typer.Option(False, help="Live mode with the offline mock (no API key, no cost)")) -> None:
+    """Serve the dashboard and the Command Deck (live Claude founders when ANTHROPIC_API_KEY is set)."""
     import uvicorn
 
     from .web.app import create_app
 
     cfg = load_config(config)
-    uvicorn.run(create_app(cfg.get("runs_dir", "runs")), host=host, port=port)
+    led = make_ledger(cfg)
+    if mock_live:
+        console.print("[yellow]Command Deck: live mode with the offline mock (no API calls).[/yellow]")
+    elif has_api_key():
+        console.print(f"[green]Command Deck: LIVE with {cfg['model']}.[/green] API spend this month: "
+                      f"${led.spent():.2f} of ${led.cap:.2f}")
+    else:
+        console.print("[yellow]Command Deck: no ANTHROPIC_API_KEY set, so it runs sample ideas.[/yellow]")
+    console.print(f"Open http://{host}:{port}/office  (dashboard: http://{host}:{port}/)")
+    app_ = create_app(cfg.get("runs_dir", "runs"), cfg, llm=make_llm(cfg, mock=True) if mock_live else None)
+    uvicorn.run(app_, host=host, port=port)
 
 
 @app.command()

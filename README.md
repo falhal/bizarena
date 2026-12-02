@@ -28,9 +28,25 @@ mission-control room.
   risks → mitigations, and the verdict. Use ←/→ and *Skip to verdict*, then **Greenlight (G)**,
   **Rework (R)** or **Pass (P)**. Greenlit plans go to the launch queue.
 
-It currently uses 24 sample ideas and a simple sample revenue model, both labelled in the UI.
-Open the file in a browser, or run `bizarena serve` and visit `/office`. Wiring it to live Claude
-agents is the next step.
+### Live mode: real Claude founders
+Run it from your computer with your API key and the founders write **new ideas and launch plans
+with Claude**, tailored to your brief; a separate, skeptical Claude judge scores each one.
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...      # your key; never commit it
+bizarena serve                           # then open http://127.0.0.1:8000/office
+```
+
+- A green **LIVE · Claude** badge shows this month's spend against the cap.
+- Each pitch is two Claude calls (about $0.05 with Opus 5.5). A founder only starts a new idea after
+  you decide on its last one, so an unattended tab stops after at most four pitches.
+- **Rework** sends the plan back to the same founder with the weakest area to fix.
+- Greenlit plans are saved to `runs/hq/launch-queue.json` (all pitches in `runs/hq/pitches.jsonl`),
+  ready for the real-launch step later.
+- When the monthly cap is reached, founders stand by and no more calls are made.
+- `bizarena serve --mock-live` runs live mode with an offline mock (no key, no cost).
+
+Without a key, or when opened as a plain file, the page uses its 24 built-in sample ideas.
 
 ## Setup
 ```bash

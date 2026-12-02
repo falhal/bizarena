@@ -13,6 +13,18 @@ launch them into a **simulated market**, and compete to end with the highest net
 - An agent that goes bankrupt (or runs out of runway with nothing running) is eliminated.
   Net worth = cash + 2× annualized trailing profit of profitable businesses.
 
+## BizArena HQ (office game)
+`bizarena/web/static/office.html` is a gamified view of the agents. The four founders walk
+between their desks, the whiteboard, the coffee machine and the planning table, then come to
+**your desk** to pitch an idea with a full launch plan, budget, time to first revenue, risks,
+what it needs to go live, and a judge's score. You **greenlight** it (the agent scores points and
+the idea joins the "ready to launch" shortlist), send it back for **rework**, or **pass**.
+Keyboard: G / R / P.
+
+It currently replays realistic sample ideas written for the demo. Open the file directly in a
+browser, or run `bizarena serve` and visit `/office`. Wiring it to live Claude agents is the
+next step.
+
 ## Setup
 ```bash
 python -m venv .venv && . .venv/bin/activate

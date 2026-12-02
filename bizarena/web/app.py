@@ -20,6 +20,10 @@ def create_app(runs_dir: str = "runs") -> FastAPI:
     def index() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/office")
+    def office() -> FileResponse:
+        return FileResponse(STATIC / "office.html")
+
     @app.get("/api/runs")
     def runs() -> list[dict]:
         return list_runs(runs_dir)

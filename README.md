@@ -52,7 +52,13 @@ pytest                                 # tests
 ```
 
 Edit `config.yaml` to change personas, starting cash, rounds, model (`claude-opus-5-5` by
-default) and effort. Each real run makes roughly 60–150 API calls. The CLI and dashboard show
+default) and effort.
+
+**Spending cap.** `monthly_budget_usd` (default `10`) is a hard cap on estimated Claude API spend
+per calendar month, tracked in `runs/spend-ledger.json`. Before every API call BizArena checks the
+ledger and refuses calls that could exceed the cap; a competition stops cleanly when the budget
+runs out. `bizarena budget` shows this month's spend. A 3-month, 4-founder run costs about $0.50.
+Also set a matching monthly limit in the Claude Console as a backstop. Each real run makes roughly 60–150 API calls. The CLI and dashboard show
 token usage and an estimated cost.
 
 ## Layout

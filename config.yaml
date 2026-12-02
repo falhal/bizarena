@@ -2,6 +2,7 @@
 rounds: 12              # simulated months
 starting_cash: 10000    # USD each agent starts with
 seed: 42
+monthly_budget_usd: 10   # hard cap on estimated Claude API spend per calendar month
 max_businesses: 3       # max simultaneously running businesses per agent
 min_launch_budget: 1000
 model: claude-opus-5-5

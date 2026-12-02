@@ -57,3 +57,33 @@ def test_good_business_compounds():
     for r in range(1, 13):
         simulate_month(b, r, 1, [], rng)
     assert b.history[-1].revenue > b.history[0].revenue
+
+
+def test_spend_ledger_caps_monthly_spend(tmp_path):
+    import pytest
+
+    from bizarena.llm import BudgetExceeded, SpendLedger
+
+    led = SpendLedger(tmp_path / "ledger.json", 1.0)
+    led.add(0.85)
+    led.check()  # 0.85 + 0.10 reserve <= 1.00
+    led.add(0.10)
+    with pytest.raises(BudgetExceeded):
+        led.check()
+    assert SpendLedger(tmp_path / "ledger.json", 1.0).spent() == pytest.approx(0.95)
+
+
+def test_arena_stops_cleanly_when_budget_spent(tmp_path):
+    import yaml
+
+    from bizarena.arena import Arena, new_game
+    from bizarena.llm import MockLLM, SpendLedger
+
+    cfg = yaml.safe_load(open("config.yaml"))
+    cfg["rounds"] = 5
+    llm = MockLLM(seed=1)
+    llm.ledger = SpendLedger(tmp_path / "l.json", 0.5)
+    llm.ledger.add(0.45)
+    final = Arena(new_game(cfg, "b"), llm).run()
+    assert final.status == "finished" and final.round == 0
+    assert any("budget" in e.text for e in final.log)

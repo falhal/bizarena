@@ -51,7 +51,7 @@ class MarketVerdict(BaseModel):
     conversion_quality: float = Field(description="0-1, how easily the target customer buys")
     monthly_churn: float = Field(description="0-1 baseline monthly churn")
     gross_margin: float = Field(description="0-1 gross margin")
-    fixed_monthly_cost: float = Field(description="USD per month to keep running (tools, ops, minimal staff)")
+    fixed_monthly_cost: float = Field(description="USD per month to keep running: tools, hosting, insurance, fees. The founder works unpaid and there is no staff, so this is usually $50-800")
     idea_quality: float = Field(description="0-1, honest quality of the idea")
     difficulty: float = Field(description="0-1, how hard to execute well")
     summary: str = Field(description="One or two sentences of blunt analyst commentary")
@@ -104,6 +104,7 @@ class Business(BaseModel):
 
 class AgentState(BaseModel):
     id: str
+    negative_months: int = 0
     name: str
     style: str
     cash: float

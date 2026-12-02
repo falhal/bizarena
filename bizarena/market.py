@@ -19,6 +19,9 @@ Be calibrated:
 - monthly_churn: SaaS 0.02-0.08, consumer subscriptions 0.06-0.15, e-commerce repeat 0.15-0.4.
 - idea_quality: 0.2 = derivative/weak, 0.5 = solid, 0.8+ = rare, clearly differentiated.
 - tam_tier: the reachable customer pool for this exact offer, not the whole industry.
+- fixed_monthly_cost: the founder works unpaid and hires nobody. Count only tools, hosting,
+  insurance, licences and fees (typically $50-800/month). Labour or inventory needed to deliver
+  each sale belongs in gross_margin, not in fixed costs.
 Return only the requested fields."""
 
 
@@ -41,7 +44,7 @@ def sanitize(v: MarketVerdict) -> MarketVerdict:
         conversion_quality=clamp(v.conversion_quality, 0.05, 1),
         monthly_churn=clamp(v.monthly_churn, 0.01, 0.6),
         gross_margin=clamp(v.gross_margin, 0.05, 0.95),
-        fixed_monthly_cost=clamp(v.fixed_monthly_cost, 50, 50_000),
+        fixed_monthly_cost=clamp(v.fixed_monthly_cost, 30, 5_000),
         idea_quality=clamp(v.idea_quality, 0.05, 1),
         difficulty=clamp(v.difficulty, 0.05, 1),
     ))

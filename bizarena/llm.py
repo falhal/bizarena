@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import random
+import threading
+import time
+from pathlib import Path
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -26,6 +30,53 @@ class LLMError(RuntimeError):
     pass
 
 
+class BudgetExceeded(RuntimeError):
+    """Raised before an API call that could push this month's spend past the cap."""
+
+
+class SpendLedger:
+    """Persistent per-calendar-month record of estimated API spend, enforcing a hard cap."""
+
+    PER_CALL_RESERVE = 0.10  # USD headroom required before any single call
+
+    def __init__(self, path: str | Path, monthly_cap: float) -> None:
+        self.path = Path(path)
+        self.cap = float(monthly_cap)
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def month() -> str:
+        return time.strftime("%Y-%m")
+
+    def _load(self) -> dict:
+        try:
+            return json.loads(self.path.read_text())
+        except (FileNotFoundError, ValueError):
+            return {}
+
+    def spent(self) -> float:
+        return float(self._load().get(self.month(), 0.0))
+
+    def remaining(self) -> float:
+        return max(0.0, self.cap - self.spent())
+
+    def check(self, needed: float | None = None) -> None:
+        needed = self.PER_CALL_RESERVE if needed is None else needed
+        if self.spent() + needed > self.cap:
+            raise BudgetExceeded(f"monthly API budget reached: ${self.spent():.2f} of ${self.cap:.2f} "
+                                 f"spent in {self.month()}")
+
+    def add(self, usd: float) -> None:
+        with self._lock:
+            d = self._load()
+            m = self.month()
+            d[m] = round(float(d.get(m, 0.0)) + usd, 6)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d, indent=1))
+            tmp.replace(self.path)
+
+
 class Usage:
     def __init__(self) -> None:
         self.calls = 0
@@ -36,7 +87,9 @@ class Usage:
         self.web_searches = 0
         self.cost_usd = 0.0
 
-    def add(self, model: str, u: Any) -> None:
+    def add(self, model: str, u: Any) -> float:
+        """Record one response's usage; returns that call's estimated cost in USD."""
+        before = self.cost_usd
         self.calls += 1
         inp = getattr(u, "input_tokens", 0) or 0
         out = getattr(u, "output_tokens", 0) or 0
@@ -52,6 +105,7 @@ class Usage:
         pin, pout = PRICES.get(model, PRICES["claude-opus-5-5"])
         self.cost_usd += (inp * pin + out * pout + cr * pin * 0.05 + cw * pin * 1.25) / 1e6
         self.cost_usd += ws * 0.01  # $10 per 1k searches
+        return self.cost_usd - before
 
     def to_dict(self) -> dict:
         return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in self.__dict__.items()}
@@ -64,7 +118,8 @@ class ClaudeLLM:
     """
 
     def __init__(self, model: str = "claude-opus-5-5", effort: str = "medium",
-                 judge_effort: str = "low", page_effort: str = "medium") -> None:
+                 judge_effort: str = "low", page_effort: str = "medium",
+                 ledger: SpendLedger | None = None) -> None:
         import anthropic  # imported lazily so --mock works without credentials
 
         self.anthropic = anthropic
@@ -72,6 +127,7 @@ class ClaudeLLM:
         self.model = model
         self.effort = {"decide": effort, "judge": judge_effort, "page": page_effort}
         self.usage = Usage()
+        self.ledger = ledger
 
     def parse(self, kind: str, system: str, user: str, schema: type[T],
               ctx: dict | None = None, research: bool = False) -> T:
@@ -96,8 +152,12 @@ class ClaudeLLM:
                     )
                     if tools:
                         kwargs["tools"] = tools
+                    if self.ledger:
+                        self.ledger.check()  # hard stop before spending past the monthly cap
                     resp = self.client.beta.messages.parse(**kwargs)
-                    self.usage.add(self.model, resp.usage)
+                    cost = self.usage.add(self.model, resp.usage)
+                    if self.ledger:
+                        self.ledger.add(cost)
                     if resp.stop_reason == "pause_turn":
                         messages = messages + [{"role": "assistant", "content": resp.content}]
                         continue

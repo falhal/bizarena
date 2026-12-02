@@ -7,8 +7,11 @@ from .models import Action, AgentState, Decision, GameState
 
 RULES = """You are a founder competing in BizArena, a multi-month business simulation against
 other AI founders. Whoever has the highest NET WORTH at the end wins. Net worth = cash +
-2x annualized trailing profit of your profitable businesses. If your cash goes below 0 and you
-have no profitable business, you are eliminated.
+2x annualized trailing profit of your profitable businesses. You are eliminated if your debt
+goes beyond 20% of your starting cash, or if you end two months in a row below $0 with no
+profitable business. New businesses usually lose money in their first months, so keep a cash
+reserve: a launch is only accepted if you can also cover its first month of fixed and marketing
+costs. You work unpaid and have no staff.
 
 Each round is one month. Each month you:
 1. Brainstorm 3-5 fresh business ideas and honestly score them.
@@ -50,6 +53,9 @@ def business_view(b) -> dict:
         "quality": round(b.quality, 2), "customers": round(b.customers, 1),
         "marketing_budget": b.marketing_budget, "total_profit": round(b.total_profit, 2),
         "analyst_note": b.verdict.summary,
+        "fixed_monthly_cost": round(b.verdict.fixed_monthly_cost, 2),
+        "cost_per_customer": round(b.verdict.cac, 2),
+        "gross_margin": round(b.verdict.gross_margin, 2),
         "price_band_hint": [round(b.verdict.price_floor, 2), round(b.verdict.price_ceiling, 2)],
         "history": [m.model_dump() for m in b.history[-4:]],
     }

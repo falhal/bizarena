@@ -11,7 +11,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from .arena import Arena, new_game
-from .llm import ClaudeLLM, MockLLM
+from .llm import BudgetExceeded, ClaudeLLM, MockLLM, SpendLedger
 from .models import GameState
 from .store import RunStore, list_runs, load_state
 
@@ -27,7 +27,12 @@ def make_llm(cfg: dict, mock: bool):
     if mock:
         return MockLLM(seed=cfg.get("seed", 0))
     return ClaudeLLM(cfg["model"], cfg.get("effort", "medium"), cfg.get("judge_effort", "low"),
-                     cfg.get("page_effort", "medium"))
+                     cfg.get("page_effort", "medium"), ledger=make_ledger(cfg))
+
+
+def make_ledger(cfg: dict) -> SpendLedger:
+    return SpendLedger(Path(cfg.get("runs_dir", "runs")) / "spend-ledger.json",
+                       float(cfg.get("monthly_budget_usd", 10)))
 
 
 def print_round(s: GameState) -> None:
@@ -71,6 +76,9 @@ def run(
     win = final.leaderboard()[0]
     console.print(f"\n[bold green]Winner: {win['name']} with net worth ${win['net_worth']:,.0f}[/bold green]")
     console.print(f"Usage: {llm.usage.to_dict()}")
+    if not mock:
+        led = make_ledger(cfg)
+        console.print(f"[bold]API spend this month: ${led.spent():.2f} of ${led.cap:.2f} cap[/bold]")
     console.print(f"Report: bizarena report {final.run_id}   Dashboard: bizarena serve")
 
 
@@ -83,6 +91,14 @@ def serve(config: str = typer.Option("config.yaml"), host: str = "127.0.0.1", po
 
     cfg = load_config(config)
     uvicorn.run(create_app(cfg.get("runs_dir", "runs")), host=host, port=port)
+
+
+@app.command()
+def budget(config: str = typer.Option("config.yaml")) -> None:
+    """Show this month's estimated Claude API spend against the cap."""
+    led = make_ledger(load_config(config))
+    console.print(f"{led.month()}: ${led.spent():.2f} spent of ${led.cap:.2f} "
+                  f"(${led.remaining():.2f} left)")
 
 
 @app.command()
@@ -164,7 +180,11 @@ def launch(
         raise typer.Exit()
     llm = make_llm(cfg, mock)
     out = Path(runs_dir) / run_id / "sites"
-    manifest = build_sites(s, llm, out, top)
+    try:
+        manifest = build_sites(s, llm, out, top)
+    except BudgetExceeded as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
     for m in manifest:
         console.print(f"  [green]✓[/green] {escape(m['name'])}: {escape(m['headline'])}  ->  {out / m['path']}")
     if not mock:

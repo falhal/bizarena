@@ -8,7 +8,7 @@ from typing import Callable
 
 from . import agent as A
 from . import events as E
-from .llm import LLMError
+from .llm import BudgetExceeded, LLMError
 from .market import JUDGE_SYSTEM, build_quality, improve_quality, judge_prompt, sanitize, simulate_month
 from .models import AgentState, Business, Decision, GameState, LogEntry, MarketVerdict
 from .store import RunStore
@@ -118,6 +118,11 @@ class Arena:
                 if v is None:
                     reject(f"launch {idea.name}: market judge unavailable")
                     continue
+                first_month = v.fixed_monthly_cost + amt * 0.15
+                if amt + first_month > agent.cash:
+                    reject(f"launch {idea.name}: setup ${amt:,.0f} + first month ~${first_month:,.0f} "
+                           f"exceeds cash ${agent.cash:,.0f}")
+                    continue
                 self._biz_counter += 1
                 price = act.price if act.price > 0 else (v.price_floor + v.price_ceiling) / 2
                 nb = Business(id=f"b{self._biz_counter}", owner=agent.id, name=idea.name, niche=idea.niche,
@@ -185,10 +190,12 @@ class Arena:
                 self.log(a.id, "elimination", f"{a.name} has no businesses and can't afford a launch "
                                               f"(cash ${a.cash:,.0f}). OUT.")
                 continue
+            a.negative_months = a.negative_months + 1 if a.cash < 0 else 0
             if a.cash < 0:
                 mine = self.s.alive_businesses(a.id)
                 profitable = [b for b in mine if b.last and b.last.profit > 0]
-                if not profitable:
+                debt_limit = -0.2 * float(self.cfg["starting_cash"])
+                if a.cash < debt_limit or (a.negative_months >= 2 and not profitable):
                     a.eliminated = True
                     a.eliminated_round = self.s.round
                     for b in mine:
@@ -235,6 +242,16 @@ class Arena:
 
     def run(self) -> GameState:
         self.persist()
+        ledger = getattr(self.llm, "ledger", None)
         while self.s.status == "running":
-            self.play_round()
+            try:
+                if ledger:  # don't start a round the remaining budget can't cover
+                    ledger.check(needed=0.10 * (len(self.active_agents()) + 4))
+                self.play_round()
+            except BudgetExceeded as e:
+                self.log("market", "info", f"Run stopped: {e}")
+                self.s.status = "finished"
+                self.persist()
+                if self.on_round:
+                    self.on_round(self.s)
         return self.s
